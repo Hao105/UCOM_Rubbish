@@ -1,0 +1,15 @@
+input[pInputText] {
+  width: 100%;
+}
+
+input:disabled {
+  background: #e2e8f0;
+}
+
+/* Wrap selected-user chips instead of overflowing on one line */
+:host ::ng-deep .users-select .p-multiselect-label {
+  display: flex;
+  flex-wrap: wrap;
+  white-space: normal;
+  gap: 4px;
+}

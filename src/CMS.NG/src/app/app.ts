@@ -1,0 +1,49 @@
+import { Component, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ToastModule } from 'primeng/toast';
+
+export interface NavItem {
+  label: string;
+  icon: string;
+  route: string;
+}
+
+export interface NavGroup {
+  label: string;
+  icon: string;
+  items: NavItem[];
+}
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastModule],
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
+})
+export class App {
+  protected readonly appName = 'CMS';
+  protected readonly collapsed = signal(false);
+
+  /** Sidebar nav groups: add new features under the appropriate group. */
+  protected readonly navGroups: NavGroup[] = [
+    {
+      label: '系統管理 Admin',
+      icon: 'pi pi-shield',
+      items: [{ label: '角色 AppRole', icon: 'pi pi-id-card', route: '/app-roles' }],
+    },
+  ];
+
+  protected readonly openGroups = signal<Set<string>>(new Set(this.navGroups.map((g) => g.label)));
+
+  protected toggleGroup(label: string): void {
+    this.openGroups.update((s) => {
+      const next = new Set(s);
+      if (next.has(label)) {
+        next.delete(label);
+      } else {
+        next.add(label);
+      }
+      return next;
+    });
+  }
+}
