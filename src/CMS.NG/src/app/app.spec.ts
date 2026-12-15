@@ -17,13 +17,13 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('renders the 系統管理 Admin > 角色 AppRole sidebar entry', () => {
+  it('renders the 系統管理 Admin sidebar entries', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.nav-group')?.textContent).toContain('系統管理 Admin');
-    const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
-    expect(link.textContent).toContain('角色 AppRole');
-    expect(link.getAttribute('href')).toBe('/app-roles');
+    for (const [label, route] of [['使用者 AppUser', '/app-users'], ['角色 AppRole', '/app-roles']]) {
+      expect(el.querySelector(`a.nav-item[href="${route}"]`)?.textContent).toContain(label);
+    }
   });
 });

@@ -1,0 +1,118 @@
+<div class="page-header">
+  <h1>使用者 AppUser</h1>
+  <span class="subtitle">系統使用者帳號</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="hasActiveFilters ? '!' : undefined"
+      (onClick)="drawerVisible.set(true)"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/app-users/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table
+    [value]="users()"
+    [loading]="loading()"
+    dataKey="pkid"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="[10, 20, 50, 100]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.sortField"
+    [sortOrder]="sort.sortOrder"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    styleClass="p-datatable-gridlines"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="pkid" style="width: 90px">主代碼 <p-sortIcon field="pkid" /></th>
+        <th pSortableColumn="userId">使用者代碼 <p-sortIcon field="userId" /></th>
+        <th pSortableColumn="userName">使用者名稱 <p-sortIcon field="userName" /></th>
+        <th pSortableColumn="isActive" class="center" style="width: 100px">啟用 <p-sortIcon field="isActive" /></th>
+        <th pSortableColumn="roleCount" class="center" style="width: 110px">
+          角色數 <p-sortIcon field="roleCount" />
+        </th>
+        <th pSortableColumn="passwordUpdatedTime" style="width: 180px">
+          密碼更新時間 <p-sortIcon field="passwordUpdatedTime" />
+        </th>
+        <th class="center" style="width: 150px">操作</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-user>
+      <tr>
+        <td>{{ user.pkid }}</td>
+        <td>{{ user.userId }}</td>
+        <td>{{ user.userName }}</td>
+        <td class="center">{{ user.isActive ? '✓' : '—' }}</td>
+        <td class="center">{{ user.roleCount }}</td>
+        <td>{{ user.passwordUpdatedTime ? (user.passwordUpdatedTime + 'Z' | date: 'yyyy-MM-dd HH:mm') : '—' }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
+                    [routerLink]="['/app-users', user.pkid]" [attr.aria-label]="'檢視 ' + user.userId" />
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/app-users', user.pkid, 'edit']" [attr.aria-label]="'編輯 ' + user.userId" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(user)" [attr.aria-label]="'刪除 ' + user.userId" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="7" class="center">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  header="搜尋條件"
+  position="right"
+  styleClass="filter-drawer"
+>
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword"
+             placeholder="使用者代碼／使用者名稱" />
+    </div>
+    <div class="field">
+      <label for="isActive">啟用</label>
+      <p-select inputId="isActive" name="isActive" [(ngModel)]="filters.isActive" [options]="triState"
+                optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="roleId">角色</label>
+      <p-select inputId="roleId" name="roleId" [(ngModel)]="filters.roleId" [options]="roleOptions()"
+                optionLabel="label" optionValue="roleId" [showClear]="true" [filter]="true"
+                appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="updatedFrom">密碼更新日期（起）</label>
+      <p-datepicker inputId="updatedFrom" name="updatedFrom" [(ngModel)]="updatedFrom" dateFormat="yy-mm-dd"
+                    [showIcon]="true" [showClear]="true" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="updatedTo">密碼更新日期（迄）</label>
+      <p-datepicker inputId="updatedTo" name="updatedTo" [(ngModel)]="updatedTo" dateFormat="yy-mm-dd"
+                    [showIcon]="true" [showClear]="true" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" icon="pi pi-times" severity="secondary" (onClick)="resetFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmdialog />
