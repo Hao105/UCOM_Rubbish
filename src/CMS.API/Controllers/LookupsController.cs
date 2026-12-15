@@ -11,4 +11,8 @@ public class LookupsController(ILookupRepository repo) : ControllerBase
     [HttpGet("app-users")]
     public async Task<ActionResult<IEnumerable<UserLookup>>> AppUsers() =>
         Ok(await repo.GetAppUsersAsync());
+
+    [HttpGet("publish-statuses")]
+    public async Task<ActionResult<IEnumerable<PublishStatusLookup>>> PublishStatuses() =>
+        Ok(await repo.GetPublishStatusesAsync());
 }

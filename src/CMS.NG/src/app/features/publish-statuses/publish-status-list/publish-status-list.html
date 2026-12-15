@@ -1,0 +1,105 @@
+<div class="page-header">
+  <h1>發布狀態 PublishStatus</h1>
+  <span class="subtitle">課程與促銷活動的發布狀態代碼表</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="hasActiveFilters ? '!' : undefined"
+      (onClick)="drawerVisible.set(true)"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/publish-statuses/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table
+    [value]="rows()"
+    [loading]="loading()"
+    dataKey="pkid"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.sortField"
+    [sortOrder]="sort.sortOrder"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    styleClass="p-datatable-gridlines"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="pkid" class="center" style="width: 90px">主代碼 <p-sortIcon field="pkid" /></th>
+        <th pSortableColumn="description">說明 <p-sortIcon field="description" /></th>
+        <th pSortableColumn="isDraft" class="center" style="width: 90px">草稿 <p-sortIcon field="isDraft" /></th>
+        <th pSortableColumn="isPublished" class="center" style="width: 110px">已發布 <p-sortIcon field="isPublished" /></th>
+        <th pSortableColumn="isDiscontinued" class="center" style="width: 110px">已停止 <p-sortIcon field="isDiscontinued" /></th>
+        <th class="center" style="width: 150px">操作</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-item>
+      <tr>
+        <td class="center">{{ item.pkid }}</td>
+        <td>{{ item.description }}</td>
+        <td class="center">{{ item.isDraft ? '是' : '否' }}</td>
+        <td class="center">{{ item.isPublished ? '是' : '否' }}</td>
+        <td class="center">{{ item.isDiscontinued ? '是' : '否' }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
+                    [routerLink]="['/publish-statuses', item.pkid]" [attr.aria-label]="'檢視 ' + item.description" />
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/publish-statuses', item.pkid, 'edit']" [attr.aria-label]="'編輯 ' + item.description" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.description" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="center">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  header="搜尋條件"
+  position="right"
+  styleClass="filter-drawer"
+>
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword" placeholder="說明" />
+    </div>
+    <div class="field">
+      <label for="isDraft">草稿</label>
+      <p-select inputId="isDraft" name="isDraft" [(ngModel)]="filters.isDraft" [options]="triState"
+                optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="isPublished">已發布</label>
+      <p-select inputId="isPublished" name="isPublished" [(ngModel)]="filters.isPublished" [options]="triState"
+                optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="field">
+      <label for="isDiscontinued">已停止</label>
+      <p-select inputId="isDiscontinued" name="isDiscontinued" [(ngModel)]="filters.isDiscontinued" [options]="triState"
+                optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full" />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" icon="pi pi-times" severity="secondary" (onClick)="resetFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmdialog />
