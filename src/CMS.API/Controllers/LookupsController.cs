@@ -19,4 +19,20 @@ public class LookupsController(ILookupRepository repo) : ControllerBase
     [HttpGet("publish-statuses")]
     public async Task<ActionResult<IEnumerable<PublishStatusLookup>>> PublishStatuses() =>
         Ok(await repo.GetPublishStatusesAsync());
+
+    [HttpGet("partners")]
+    public async Task<ActionResult<IEnumerable<PartnerLookup>>> Partners() =>
+        Ok(await repo.GetPartnersAsync());
+
+    [HttpGet("course-groups")]
+    public async Task<ActionResult<IEnumerable<CourseGroupLookup>>> CourseGroups() =>
+        Ok(await repo.GetCourseGroupsAsync());
+
+    [HttpGet("certifications")]
+    public async Task<ActionResult<IEnumerable<CertificationLookup>>> Certifications() =>
+        Ok(await repo.GetCertificationsAsync());
+
+    [HttpGet("job-categories")]
+    public async Task<ActionResult<IEnumerable<JobCategoryLookup>>> JobCategories() =>
+        Ok(await repo.GetJobCategoriesAsync());
 }

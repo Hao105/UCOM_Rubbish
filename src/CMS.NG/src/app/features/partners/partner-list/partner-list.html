@@ -1,0 +1,91 @@
+<div class="page-header">
+  <h1>合作廠商 Partner</h1>
+  <span class="subtitle">課程合作廠商主資料</span>
+  <div class="actions">
+    <p-button
+      label="搜尋條件"
+      icon="pi pi-filter"
+      severity="secondary"
+      [badge]="hasActiveFilters ? '!' : undefined"
+      (onClick)="drawerVisible.set(true)"
+    />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/partners/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table
+    [value]="rows()"
+    [loading]="loading()"
+    dataKey="pkid"
+    [paginator]="true"
+    paginatorPosition="top"
+    [rows]="page.rows"
+    [first]="page.first"
+    [rowsPerPageOptions]="[10, 20, 50, 100]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}–{last} 筆，共 {totalRecords} 筆"
+    [sortField]="sort.sortField"
+    [sortOrder]="sort.sortOrder"
+    (onSort)="onSort($event)"
+    (onPage)="onPage($event)"
+    styleClass="p-datatable-gridlines"
+  >
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="pkid" class="center" style="width: 90px">主代碼 <p-sortIcon field="pkid" /></th>
+        <th pSortableColumn="name">廠商名稱 <p-sortIcon field="name" /></th>
+        <th pSortableColumn="appKey">應用代碼 <p-sortIcon field="appKey" /></th>
+        <th pSortableColumn="nameOnPartnerMenu">選單顯示名稱 <p-sortIcon field="nameOnPartnerMenu" /></th>
+        <th pSortableColumn="displayOrder" class="center" style="width: 110px">顯示順序 <p-sortIcon field="displayOrder" /></th>
+        <th class="center" style="width: 150px">操作</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-item>
+      <tr>
+        <td class="center">{{ item.pkid }}</td>
+        <td>{{ item.name }}</td>
+        <td>{{ item.appKey }}</td>
+        <td>{{ item.nameOnPartnerMenu }}</td>
+        <td class="center">{{ item.displayOrder }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
+                    [routerLink]="['/partners', item.pkid]" [attr.aria-label]="'檢視 ' + item.name" />
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/partners', item.pkid, 'edit']" [attr.aria-label]="'編輯 ' + item.name" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.name" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="center">查無資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer
+  [visible]="drawerVisible()"
+  (visibleChange)="drawerVisible.set($event)"
+  header="搜尋條件"
+  position="right"
+  styleClass="filter-drawer"
+>
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword"
+             placeholder="廠商名稱／應用代碼／顯示名稱" />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" icon="pi pi-times" severity="secondary" (onClick)="resetFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmdialog />

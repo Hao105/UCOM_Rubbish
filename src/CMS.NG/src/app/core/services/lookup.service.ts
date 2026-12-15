@@ -5,6 +5,9 @@ import { environment } from '@env/environment';
 import { UserLookup } from '../models/app-role.model';
 import { RoleLookup } from '../models/app-user.model';
 import { PublishStatusLookup } from '../models/publish-status.model';
+import { PartnerLookup } from '../models/partner.model';
+import { CourseGroupLookup } from '../models/course-group.model';
+import { CertificationLookup, JobCategoryLookup } from '../models/course.model';
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
@@ -21,5 +24,21 @@ export class LookupService {
 
   publishStatuses(): Observable<PublishStatusLookup[]> {
     return this.http.get<PublishStatusLookup[]>(`${this.baseUrl}/publish-statuses`);
+  }
+
+  partners(): Observable<PartnerLookup[]> {
+    return this.http.get<PartnerLookup[]>(`${this.baseUrl}/partners`);
+  }
+
+  courseGroups(): Observable<CourseGroupLookup[]> {
+    return this.http.get<CourseGroupLookup[]>(`${this.baseUrl}/course-groups`);
+  }
+
+  certifications(): Observable<CertificationLookup[]> {
+    return this.http.get<CertificationLookup[]>(`${this.baseUrl}/certifications`);
+  }
+
+  jobCategories(): Observable<JobCategoryLookup[]> {
+    return this.http.get<JobCategoryLookup[]>(`${this.baseUrl}/job-categories`);
   }
 }

@@ -35,6 +35,15 @@ export class App {
         { label: '發布狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' },
       ],
     },
+    {
+      label: '課程管理 Course',
+      icon: 'pi pi-book',
+      items: [
+        { label: '課程 Course', icon: 'pi pi-book', route: '/courses' },
+        { label: '合作廠商 Partner', icon: 'pi pi-building', route: '/partners' },
+        { label: '課程群組 CourseGroup', icon: 'pi pi-sitemap', route: '/course-groups' },
+      ],
+    },
   ];
 
   protected readonly openGroups = signal<Set<string>>(new Set(this.navGroups.map((g) => g.label)));

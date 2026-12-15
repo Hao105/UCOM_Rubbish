@@ -1,0 +1,33 @@
+<div class="page-header">
+  <h1>檢視合作廠商</h1>
+  <div class="actions">
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/partners" />
+    @if (item(); as r) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/partners', r.pkid, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (item(); as r) {
+  <div class="card">
+    <h2>合作廠商資料</h2>
+    <dl class="props">
+      <dt>主代碼</dt>
+      <dd data-field="pkid">{{ r.pkid }}</dd>
+      <dt>廠商名稱</dt>
+      <dd data-field="name">{{ r.name }}</dd>
+      <dt>應用代碼</dt>
+      <dd data-field="appKey">{{ r.appKey }}</dd>
+      <dt>選單顯示名稱</dt>
+      <dd data-field="nameOnPartnerMenu">{{ r.nameOnPartnerMenu }}</dd>
+      <dt>課程頁顯示名稱</dt>
+      <dd data-field="nameOnCourseDetailPage">{{ r.nameOnCourseDetailPage }}</dd>
+      <dt>顯示順序</dt>
+      <dd data-field="displayOrder">{{ r.displayOrder }}</dd>
+      <dt>圖片檔名</dt>
+      <dd data-field="imageFilename">{{ r.imageFilename || '—' }}</dd>
+    </dl>
+  </div>
+} @else if (notFound()) {
+  <div class="card muted">找不到主代碼 {{ id() }} 的合作廠商。</div>
+}

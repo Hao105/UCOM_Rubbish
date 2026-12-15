@@ -9,6 +9,10 @@ public interface ILookupRepository
     Task<IEnumerable<UserLookup>> GetAppUsersAsync();
     Task<IEnumerable<RoleLookup>> GetAppRolesAsync();
     Task<IEnumerable<PublishStatusLookup>> GetPublishStatusesAsync();
+    Task<IEnumerable<PartnerLookup>> GetPartnersAsync();
+    Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync();
+    Task<IEnumerable<CertificationLookup>> GetCertificationsAsync();
+    Task<IEnumerable<JobCategoryLookup>> GetJobCategoriesAsync();
 }
 
 public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
@@ -32,5 +36,37 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         using var conn = db.Create();
         return await conn.QueryAsync<PublishStatusLookup>(
             "SELECT pkid, Description FROM PublishStatus ORDER BY pkid");
+    }
+
+    public async Task<IEnumerable<PartnerLookup>> GetPartnersAsync()
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<PartnerLookup>(
+            "SELECT pkid, Name FROM Partner ORDER BY DisplayOrder, pkid");
+    }
+
+    public async Task<IEnumerable<CourseGroupLookup>> GetCourseGroupsAsync()
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<CourseGroupLookup>(
+            "SELECT pkid, Description FROM CourseGroup ORDER BY pkid");
+    }
+
+    public async Task<IEnumerable<CertificationLookup>> GetCertificationsAsync()
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<CertificationLookup>("""
+            SELECT cert.pkid AS Pkid, RTRIM(ISNULL(cert.Title, '')) + ' (' + p.Name + ')' AS Label
+            FROM Certification cert
+            JOIN Partner p ON p.pkid = cert.Partner_pkid
+            ORDER BY cert.Partner_pkid, cert.Title
+            """);
+    }
+
+    public async Task<IEnumerable<JobCategoryLookup>> GetJobCategoriesAsync()
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<JobCategoryLookup>(
+            "SELECT pkid AS Pkid, Description FROM JobCategory ORDER BY pkid");
     }
 }
