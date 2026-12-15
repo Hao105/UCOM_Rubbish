@@ -1,0 +1,41 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1>{{ isEdit ? '編輯熱門課程' : '新增熱門課程' }}</h1>
+    <div class="actions">
+      <p-button type="button" label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
+      <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>熱門課程資料</h2>
+
+    @if (isEdit) {
+      <div class="field">
+        <label for="pkid">主代碼</label>
+        <input pInputText id="pkid" [value]="pkid() ?? ''" disabled />
+      </div>
+    }
+
+    <div class="field">
+      <label for="coursePkid">課程 <span class="required">*</span></label>
+      <p-select inputId="coursePkid" formControlName="coursePkid" [options]="courses()"
+                optionLabel="label" optionValue="pkid" [filter]="true" filterBy="label"
+                [virtualScroll]="true" [virtualScrollItemSize]="43"
+                placeholder="搜尋簡介代碼或課程名稱" appendTo="body" styleClass="w-full" />
+      @if (isInvalid('coursePkid')) { <small class="error">請選擇課程</small> }
+    </div>
+
+    <div class="field">
+      <label for="displayOrder">顯示順序 <span class="required">*</span></label>
+      <p-inputnumber inputId="displayOrder" formControlName="displayOrder" [useGrouping]="false" [min]="0"
+                     styleClass="w-full" />
+      @if (isInvalid('displayOrder')) { <small class="error">請輸入顯示順序（0 以上）</small> }
+    </div>
+
+    <div class="field">
+      <label for="enable">啟用</label>
+      <p-toggleswitch inputId="enable" formControlName="enable" />
+    </div>
+  </div>
+</form>

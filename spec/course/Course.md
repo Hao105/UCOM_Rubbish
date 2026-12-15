@@ -359,7 +359,8 @@ Create `core/utils/date.util.ts` with `toIso(d: Date): string` using local compo
 
 ## Deferred (not in this build)
 
-- **Primary-Foreign child lists**: `ClassSection`, `CourseFAQ`, `CourseRelatedLink`, `HotCourse`, `CourseRecomm`. These have no CRUD yet. Their buttons and the form sub-panels will be added once they exist.
+- **Primary-Foreign child lists**: `ClassSection`, `CourseFAQ`, `CourseRelatedLink`, `CourseRecomm`. These have no CRUD yet. Their buttons and the form sub-panels will be added once they exist.
+  - `HotCourse` is built (`spec/course/HotCourse.md`): list column 對應熱門課程 and detail button 查看熱門課程 → `/hot-courses?coursePkid={pkid}`.
 - **Copy action** (`POST /api/courses/{id}/copy`) and the copy button in the list.
 - **QR code** and **列印PDF** on the detail page.
 - **RowAudit logging**. The `RowAuditWriter` and `AuditHelper` referenced in sample1 are not in this repo.

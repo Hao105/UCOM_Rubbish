@@ -42,6 +42,7 @@ export class App {
         { label: '課程 Course', icon: 'pi pi-book', route: '/courses' },
         { label: '合作廠商 Partner', icon: 'pi pi-building', route: '/partners' },
         { label: '課程群組 CourseGroup', icon: 'pi pi-sitemap', route: '/course-groups' },
+        { label: '熱門課程 HotCourse', icon: 'pi pi-star', route: '/hot-courses' },
       ],
     },
     {

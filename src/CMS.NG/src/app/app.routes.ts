@@ -123,6 +123,26 @@ export const routes: Routes = [
       import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
   },
   {
+    path: 'hot-courses',
+    loadComponent: () =>
+      import('./features/hot-courses/hot-course-list/hot-course-list').then((m) => m.HotCourseList),
+  },
+  {
+    path: 'hot-courses/new',
+    loadComponent: () =>
+      import('./features/hot-courses/hot-course-form/hot-course-form').then((m) => m.HotCourseForm),
+  },
+  {
+    path: 'hot-courses/:id',
+    loadComponent: () =>
+      import('./features/hot-courses/hot-course-detail/hot-course-detail').then((m) => m.HotCourseDetail),
+  },
+  {
+    path: 'hot-courses/:id/edit',
+    loadComponent: () =>
+      import('./features/hot-courses/hot-course-form/hot-course-form').then((m) => m.HotCourseForm),
+  },
+  {
     path: 'featured-promo-items',
     loadComponent: () =>
       import('./features/featured-promo-items/featured-promo-item-list/featured-promo-item-list').then((m) => m.FeaturedPromoItemList),

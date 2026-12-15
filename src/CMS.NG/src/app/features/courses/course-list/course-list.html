@@ -49,6 +49,7 @@
         <th pSortableColumn="listPrice" class="right">定價 <p-sortIcon field="listPrice" /></th>
         <th pSortableColumn="learningCredit" class="right">點數 <p-sortIcon field="learningCredit" /></th>
         <th pSortableColumn="canRepeat" class="center">允許重聽 <p-sortIcon field="canRepeat" /></th>
+        <th class="center">對應熱門課程</th>
         <th class="center">操作</th>
       </tr>
     </ng-template>
@@ -69,6 +70,11 @@
         <td class="right">{{ item.listPrice | number: '1.0-0' }}</td>
         <td class="right">{{ item.learningCredit | number: '1.1-1' }}</td>
         <td class="center">{{ item.canRepeat ? '✓' : '—' }}</td>
+        <td class="center">
+          <p-button icon="pi pi-star" [text]="true" severity="warn" pTooltip="查看熱門課程"
+                    routerLink="/hot-courses" [queryParams]="{ coursePkid: item.pkid }"
+                    [attr.aria-label]="'查看熱門課程 ' + item.courseId" />
+        </td>
         <td class="center actions-cell">
           <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
                     [routerLink]="['/courses', item.pkid]" [attr.aria-label]="'檢視 ' + item.courseId" />
@@ -82,7 +88,7 @@
 
     <ng-template #emptymessage>
       <tr>
-        <td colspan="15" class="center">查無資料</td>
+        <td colspan="16" class="center">查無資料</td>
       </tr>
     </ng-template>
   </p-table>

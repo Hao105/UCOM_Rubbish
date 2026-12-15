@@ -9,6 +9,7 @@ import { PartnerLookup } from '../models/partner.model';
 import { TrainingCenterLookup } from '../models/featured-promo-item.model';
 import { CourseGroupLookup } from '../models/course-group.model';
 import { CertificationLookup, JobCategoryLookup } from '../models/course.model';
+import { CourseLookup } from '../models/hot-course.model';
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
@@ -33,6 +34,11 @@ export class LookupService {
 
   courseGroups(): Observable<CourseGroupLookup[]> {
     return this.http.get<CourseGroupLookup[]>(`${this.baseUrl}/course-groups`);
+  }
+
+  /** All courses, label = CourseId + ' ' + Title, ordered by CourseId (~1,100 rows). */
+  courses(): Observable<CourseLookup[]> {
+    return this.http.get<CourseLookup[]>(`${this.baseUrl}/courses`);
   }
 
   certifications(): Observable<CertificationLookup[]> {

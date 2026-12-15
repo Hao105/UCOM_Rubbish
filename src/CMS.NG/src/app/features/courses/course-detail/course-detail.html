@@ -3,6 +3,8 @@
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/courses" />
     @if (item(); as r) {
+      <p-button label="查看熱門課程" icon="pi pi-star" severity="secondary"
+                routerLink="/hot-courses" [queryParams]="{ coursePkid: r.pkid }" />
       <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/courses', r.pkid, 'edit']" />
     }
   </div>
