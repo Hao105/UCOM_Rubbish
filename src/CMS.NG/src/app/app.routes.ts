@@ -122,5 +122,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/courses/course-form/course-form').then((m) => m.CourseForm),
   },
+  {
+    path: 'featured-promo-items',
+    loadComponent: () =>
+      import('./features/featured-promo-items/featured-promo-item-list/featured-promo-item-list').then((m) => m.FeaturedPromoItemList),
+  },
+  {
+    path: 'featured-promo-items/new',
+    loadComponent: () =>
+      import('./features/featured-promo-items/featured-promo-item-form/featured-promo-item-form').then((m) => m.FeaturedPromoItemForm),
+  },
+  {
+    path: 'featured-promo-items/:id/edit',
+    loadComponent: () =>
+      import('./features/featured-promo-items/featured-promo-item-form/featured-promo-item-form').then((m) => m.FeaturedPromoItemForm),
+  },
   { path: '**', redirectTo: 'app-roles' },
 ];

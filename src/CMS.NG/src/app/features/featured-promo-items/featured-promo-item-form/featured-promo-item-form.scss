@@ -1,0 +1,39 @@
+input[pInputText] {
+  width: 100%;
+}
+
+input:disabled {
+  background: #e2e8f0;
+}
+
+.lookup-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  input[pInputText] {
+    flex: 1;
+  }
+}
+
+.slot-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot-value {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.hint {
+  display: block;
+  margin-top: 4px;
+  color: #475569;
+}
+
+textarea {
+  width: 100%;
+}

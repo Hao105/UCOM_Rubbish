@@ -1,0 +1,32 @@
+.table-card {
+  padding: 8px 0 0;
+}
+
+.center {
+  text-align: center !important;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.week-label {
+  min-width: 200px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

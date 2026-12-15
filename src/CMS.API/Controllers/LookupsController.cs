@@ -32,6 +32,10 @@ public class LookupsController(ILookupRepository repo) : ControllerBase
     public async Task<ActionResult<IEnumerable<CertificationLookup>>> Certifications() =>
         Ok(await repo.GetCertificationsAsync());
 
+    [HttpGet("training-centers")]
+    public async Task<ActionResult<IEnumerable<TrainingCenterLookup>>> TrainingCenters() =>
+        Ok(await repo.GetTrainingCentersAsync());
+
     [HttpGet("job-categories")]
     public async Task<ActionResult<IEnumerable<JobCategoryLookup>>> JobCategories() =>
         Ok(await repo.GetJobCategoriesAsync());

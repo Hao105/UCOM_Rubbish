@@ -6,6 +6,7 @@ import { UserLookup } from '../models/app-role.model';
 import { RoleLookup } from '../models/app-user.model';
 import { PublishStatusLookup } from '../models/publish-status.model';
 import { PartnerLookup } from '../models/partner.model';
+import { TrainingCenterLookup } from '../models/featured-promo-item.model';
 import { CourseGroupLookup } from '../models/course-group.model';
 import { CertificationLookup, JobCategoryLookup } from '../models/course.model';
 
@@ -40,5 +41,9 @@ export class LookupService {
 
   jobCategories(): Observable<JobCategoryLookup[]> {
     return this.http.get<JobCategoryLookup[]>(`${this.baseUrl}/job-categories`);
+  }
+
+  trainingCenters(): Observable<TrainingCenterLookup[]> {
+    return this.http.get<TrainingCenterLookup[]>(`${this.baseUrl}/training-centers`);
   }
 }

@@ -44,6 +44,13 @@ export class App {
         { label: '課程群組 CourseGroup', icon: 'pi pi-sitemap', route: '/course-groups' },
       ],
     },
+    {
+      label: '首頁 Home',
+      icon: 'pi pi-home',
+      items: [
+        { label: '上稿作業 FeaturedPromoItem', icon: 'pi pi-megaphone', route: '/featured-promo-items' },
+      ],
+    },
   ];
 
   protected readonly openGroups = signal<Set<string>>(new Set(this.navGroups.map((g) => g.label)));
