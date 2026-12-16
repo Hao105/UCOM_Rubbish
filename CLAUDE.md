@@ -21,3 +21,14 @@
 - Scaffolding a CRUD entity, lookups, n-n, DateOnly, frontend list/form → `docs/crud.md` (and the `/crud` skill in `.claude/skills/crud`).
 - RowAudit details, badge, error handling and their known gaps → `docs/cross-cutting.md`.
 - Spec first for any new entity: `spec/{sub-system}/{Table}.md`.
+
+## Agent skills
+
+### Issue tracker
+GitHub Issues in `Hao105/UCOM_Rubbish`, managed with `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+Five canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus `spec` for feature spec issues. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
