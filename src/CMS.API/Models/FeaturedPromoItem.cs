@@ -6,11 +6,12 @@ public class FeaturedPromoItem
     public int Pkid { get; set; }
     public DateOnly ScheduleOn { get; set; }
     public short TrainingCenterPkid { get; set; }
+    // Topic must stay the first string property: RowAudit ActionDesc uses the first string property.
+    public string Topic { get; set; } = "";
     public string TrainingCenterName { get; set; } = "";
     public byte Slot { get; set; }
     public int PromotionPkid { get; set; }
     public string PromoCode { get; set; } = "";
-    public string Topic { get; set; } = "";
     public string Description { get; set; } = "";
 }
 
