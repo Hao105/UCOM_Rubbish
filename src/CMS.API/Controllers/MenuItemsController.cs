@@ -26,6 +26,7 @@ public class MenuItemsController(IMenuItemRepository repo) : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] MenuItemRequest request)
     {
+        request.Pkid = 0; // a new row has no id; a client-sent pkid must not look like "itself"
         Normalize(request);
         var error = MenuItemRules.Validate(request, (await repo.GetAllAsync()).ToList());
         if (error is not null) return BadRequest(new { message = error });
