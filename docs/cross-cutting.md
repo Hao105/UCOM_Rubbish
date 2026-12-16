@@ -39,5 +39,5 @@ Applies to every entity, including ones scaffolded with `/crud`.
 ## Known gaps (this branch)
 
 - `AuthRepository` password changes and resets are not audited (they are not CRUD Insert/Update/Delete).
-- `FeaturedPromoItem` ActionDesc for Insert/Delete is the first string property, `TrainingCenterName`, so every Insert/Delete for the same centre reads the same. Changing this needs a decision (for example, record `Topic` instead).
+- `FeaturedPromoItem` ActionDesc for Insert/Delete is the first string property, which is `Topic` (declared before `TrainingCenterName` in `FeaturedPromoItem.cs`). `FirstStringValue_ForFeaturedPromoItem_IsTopic_NotTrainingCenterName` guards this. Keep `Topic` first if the model changes.
 - The test suite uses fakes and has no database. The audit SQL was verified against the real `CMS` database: Partner (Insert, Update with changed columns, no-op update, Delete), CourseGroup (rollback after an FK failure), and FeaturedPromoItem (Insert, duplicate-slot rollback, Update, no-op update, Delete). Re-run those checks after changing the audit SQL.
