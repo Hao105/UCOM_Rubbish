@@ -1,0 +1,27 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1>{{ isEdit ? '編輯使用者' : '新增使用者' }}</h1>
+    <div class="actions">
+      <p-button type="button" label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
+      <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="userId">使用者代碼 <span class="required">*</span></label>
+      <input pInputText id="userId" formControlName="userId" />
+      @if (isInvalid('userId')) { <small class="error">必填，最多 200 字</small> }
+      @if (!isEdit) { <small class="hint">新使用者的初始密碼為系統預設密碼，由伺服器設定。</small> }
+    </div>
+    <div class="field">
+      <label for="userName">名稱 <span class="required">*</span></label>
+      <input pInputText id="userName" formControlName="userName" />
+      @if (isInvalid('userName')) { <small class="error">必填，最多 200 字</small> }
+    </div>
+    <div class="field checkbox-field">
+      <p-checkbox inputId="isActive" formControlName="isActive" [binary]="true" />
+      <label for="isActive">啟用</label>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,61 @@
+<div class="page-header">
+  <h1>使用者 AppUser</h1>
+  <span class="subtitle">系統使用者帳號</span>
+  <div class="actions">
+    <p-button label="搜尋條件" icon="pi pi-filter" severity="secondary"
+              [badge]="activeFilterCount() ? '' + activeFilterCount() : undefined" (onClick)="drawerVisible.set(true)" />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/app-users/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table [value]="items()" [loading]="loading()" dataKey="userId" styleClass="p-datatable-gridlines">
+    <ng-template #header>
+      <tr>
+        <th style="width: 260px">使用者代碼</th>
+        <th>名稱</th>
+        <th class="center" style="width: 90px">啟用</th>
+        <th style="width: 180px">密碼更新時間</th>
+        <th class="center" style="width: 150px">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.userId }}</td>
+        <td>{{ item.userName }}</td>
+        <td class="center"><i [class]="item.isActive ? 'pi pi-check' : 'pi pi-times'"></i></td>
+        <td>{{ item.passwordUpdatedTime | date: 'yyyy-MM-dd HH:mm' }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
+                    [routerLink]="['/app-users', item.userId]" [attr.aria-label]="'檢視 ' + item.userId" />
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/app-users', item.userId, 'edit']" [attr.aria-label]="'編輯 ' + item.userId" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.userId" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="5" class="center">查無資料</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [visible]="drawerVisible()" (visibleChange)="drawerVisible.set($event)" header="搜尋條件" position="right">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword" placeholder="使用者代碼或名稱" />
+    </div>
+    <div class="field checkbox-field">
+      <p-checkbox inputId="isActive" name="isActive" [binary]="true" [(ngModel)]="filters.isActive" />
+      <label for="isActive">只顯示啟用中</label>
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" icon="pi pi-times" severity="secondary" (onClick)="resetFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmdialog />

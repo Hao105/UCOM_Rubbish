@@ -40,7 +40,7 @@ export class App {
       roles: ['Admin'],
       items: [
         { label: '角色 AppRole', icon: 'pi pi-id-card', route: '/app-roles' },
-        { label: '上架狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' },
+        { label: '上架狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' }, { label: '使用者 AppUser', icon: 'pi pi-users', route: '/app-users' },
       ],
     },
     {

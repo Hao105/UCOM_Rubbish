@@ -9,6 +9,7 @@ public class FakeAuthRepository : IAuthRepository
 {
     public const string TestSigningKey = "unit-test-signing-key-0123456789abcdef";
     public const string AlicePassword = "Alice#Test1";
+    public const string TestDefaultPassword = "Default#Test1";
 
     private readonly List<AuthUser> _users =
     [
@@ -53,5 +54,5 @@ public class FakeAuthRepository : IAuthRepository
     }
 
     public Task<string?> GetAppConfigJsonAsync() =>
-        Task.FromResult<string?>($$"""{ "symmetricSecurityKey": "{{TestSigningKey}}" }""");
+        Task.FromResult<string?>($$"""{ "symmetricSecurityKey": "{{TestSigningKey}}", "defaultPassword": "{{TestDefaultPassword}}" }""");
 }

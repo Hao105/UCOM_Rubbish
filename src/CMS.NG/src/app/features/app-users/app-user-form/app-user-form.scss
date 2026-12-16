@@ -1,0 +1,24 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.required {
+  color: #b91c1c;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hint {
+  color: var(--p-text-muted-color);
+}
