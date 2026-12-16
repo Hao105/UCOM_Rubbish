@@ -1,0 +1,18 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.required {
+  color: #b91c1c;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.hint {
+  color: #6b7280;
+}

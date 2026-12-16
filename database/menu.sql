@@ -65,6 +65,8 @@ FROM (VALUES
     (N'Admin',  N'AppRole',           N'角色',     N'/app-roles',           N'pi pi-id-card',       1),
     (N'Admin',  N'PublishStatus',     N'上架狀態', N'/publish-statuses',    N'pi pi-flag',          2),
     (N'Admin',  N'AppUser',           N'使用者',   N'/app-users',           N'pi pi-users',         3),
+    (N'Admin',  N'MenuEditor',        N'選單編輯', N'/menu-items',          N'pi pi-bars',          4),
+    (N'Admin',  N'MenuAuthorization', N'選單授權', N'/menu-authorization',  N'pi pi-sliders-h',     5),
     (N'Course', N'Partner',           N'原廠',     N'/partners',            N'pi pi-building',      1),
     (N'Course', N'CourseGroup',       N'課程群組', N'/course-groups',       N'pi pi-th-large',      2),
     (N'Course', N'Course',            N'課程',     N'/courses',             N'pi pi-graduation-cap',3),
