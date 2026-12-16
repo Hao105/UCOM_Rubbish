@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
+import { CourseQr } from '../course-qr/course-qr';
 import { Course } from '../../../core/models/course.model';
 import { LookupItem } from '../../../core/models/lookup.model';
 import { CourseService } from '../../../core/services/course.service';
@@ -11,7 +12,7 @@ import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DecimalPipe, RouterLink, ButtonModule, RowAuditBadge],
+  imports: [DecimalPipe, RouterLink, ButtonModule, CourseQr, RowAuditBadge],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })

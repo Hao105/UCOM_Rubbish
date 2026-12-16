@@ -18,4 +18,18 @@ describe('LookupService', () => {
     req.flush([{ userId: 'helen', userName: 'Helen' }]);
     http.verify();
   });
+
+  it('courses() GETs /lookups/courses', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const service = TestBed.inject(LookupService);
+    const http = TestBed.inject(HttpTestingController);
+
+    service.courses().subscribe((courses) => expect(courses[0].label).toBe('AWTE AWS Technical Essentials'));
+    const req = http.expectOne(`${environment.apiUrl}/lookups/courses`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ pkid: 1171, label: 'AWTE AWS Technical Essentials' }]);
+    http.verify();
+  });
 });

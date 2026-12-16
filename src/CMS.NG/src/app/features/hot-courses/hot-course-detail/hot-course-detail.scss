@@ -1,0 +1,20 @@
+.props {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  row-gap: 12px;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #374151;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.muted {
+  color: #6b7280;
+}
