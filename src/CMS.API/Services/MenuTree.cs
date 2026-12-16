@@ -21,7 +21,8 @@ public static class MenuTree
             var reachable = true;
             while (current.ParentId is int parentId)
             {
-                if (!byId.TryGetValue(parentId, out var parent))
+                // A missing parent (inactive) or a cycle in ParentId makes the leaf unreachable.
+                if (!byId.TryGetValue(parentId, out var parent) || chain.Contains(parentId))
                 {
                     reachable = false;
                     break;

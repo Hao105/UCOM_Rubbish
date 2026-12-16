@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from './core/auth/auth.service';
 import { MenuNode } from './core/models/menu.model';
@@ -27,9 +28,17 @@ export class App {
   /** Groups the user has collapsed. Groups are open by default. */
   protected readonly closedGroups = signal<Set<number>>(new Set());
 
+  /** Cancels a menu request still in flight, so a late reply cannot show the previous user's menu. */
+  private menuRequest?: Subscription;
+
   private readonly menuLoader = effect(() => {
+    this.menuRequest?.unsubscribe();
+    this.menuRequest = undefined;
     if (this.isAuthenticated()) {
-      this.menuService.me().subscribe((tree) => this.menu.set(tree));
+      this.menuRequest = this.menuService.me().subscribe({
+        next: (tree) => this.menu.set(tree),
+        error: () => this.menu.set([]),
+      });
     } else {
       this.menu.set([]);
     }

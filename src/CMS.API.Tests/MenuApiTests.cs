@@ -86,6 +86,20 @@ public class MenuApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Me_WithParentCycle_ReturnsWithoutHanging_AndHidesTheLoop()
+    {
+        // 11 and 12 point at each other. Granting 11 must not loop forever; the cycle is simply hidden.
+        _repo.Items.Add(Item(11, 12, "Loop", "循環", "/loop", "pi pi-sync", 1));
+        _repo.Items.Add(Item(12, 11, "LoopGroup", "循環群組", null, "pi pi-sync", 2));
+        _repo.Grants["User"].Add(11);
+
+        var nodes = await GetMenuAsync("dave", FakeAuthRepository.DavePassword).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Single(nodes);
+        Assert.Equal("Course", nodes[0].LabelEn);
+    }
+
+    [Fact]
     public async Task Me_ForUserWithNoGrants_ReturnsEmptyMenu()
     {
         _repo.Grants.Clear();
