@@ -37,6 +37,15 @@ export class AuthService {
     );
   }
 
+  /** Changes the signed-in user's password. Plain passwords go out once; no hash ever comes back. */
+  changePassword(currentPassword: string, newPassword: string, confirmNewPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/change-password`, {
+      currentPassword,
+      newPassword,
+      confirmNewPassword,
+    });
+  }
+
   /** Clears the stored profile (logout, 401, expired token). */
   logout(): void {
     sessionStorage.removeItem(AUTH_STORAGE_KEY);

@@ -76,6 +76,76 @@ describe('Profile', () => {
     backend.expectNone(url);
   });
 
+  describe('change password', () => {
+    const passwordUrl = `${environment.apiUrl}/Auth/change-password`;
+
+    function fill(current: string, next: string, confirm: string): void {
+      component().currentPassword = current;
+      component().newPassword = next;
+      component().confirmNewPassword = confirm;
+    }
+
+    it('requires all three fields before calling the API', () => {
+      fill('', 'Newpass#1', 'Newpass#1');
+      component().changePassword();
+
+      expect(component().passwordError()).toBe('請填寫目前密碼、新密碼與確認新密碼');
+      backend.expectNone(passwordUrl);
+    });
+
+    it('rejects a new password under 8 characters with the bilingual policy message', () => {
+      fill('old', 'Ab#1', 'Ab#1');
+      component().changePassword();
+
+      expect(component().passwordError()).toContain('密碼長度至少需 8 碼');
+      expect(component().passwordError()).toContain('uppercase / lowercase / digit / symbol');
+      backend.expectNone(passwordUrl);
+    });
+
+    it('rejects a new password with fewer than 3 of the 4 classes', () => {
+      fill('old', 'abcdefgh', 'abcdefgh');
+      component().changePassword();
+
+      expect(component().passwordError()).toContain('密碼長度至少需 8 碼');
+      backend.expectNone(passwordUrl);
+    });
+
+    it('rejects when new and confirm differ', () => {
+      fill('old', 'Newpass#1', 'Newpass#2');
+      component().changePassword();
+
+      expect(component().passwordError()).toBe('新密碼與確認新密碼不相符');
+      backend.expectNone(passwordUrl);
+    });
+
+    it('sends the three fields on a valid change and clears them on success', () => {
+      fill('old-pass', 'Newpass#1', 'Newpass#1');
+      component().changePassword();
+
+      const req = backend.expectOne(passwordUrl);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({
+        currentPassword: 'old-pass',
+        newPassword: 'Newpass#1',
+        confirmNewPassword: 'Newpass#1',
+      });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(component().passwordError()).toBeNull();
+      expect(component().currentPassword).toBe('');
+      expect(component().newPassword).toBe('');
+    });
+
+    it('shows a message when the server rejects the change', () => {
+      fill('wrong', 'Newpass#1', 'Newpass#1');
+      component().changePassword();
+
+      backend.expectOne(passwordUrl).flush({ message: 'current password is incorrect' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(component().passwordError()).toContain('目前密碼不正確');
+    });
+  });
+
   function component(): Profile {
     return fixture.componentInstance;
   }

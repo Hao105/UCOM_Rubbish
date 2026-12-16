@@ -1,5 +1,14 @@
+.profile-card + .profile-card {
+  margin-top: 16px;
+}
+
 .profile-card {
   max-width: 480px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
 }
 
 .profile-form {
@@ -44,6 +53,7 @@
     margin: 4px 0 0;
     color: #b91c1c;
     font-size: 0.85rem;
+    white-space: pre-line;
   }
 
   .actions {

@@ -21,6 +21,16 @@ public interface IAuthService
     Task<LoginResponse?> LoginAsync(LoginRequest request);
     /// <returns>false when no active user has the given UserId.</returns>
     Task<bool> UpdateUserNameAsync(string userId, string userName);
+    Task<PasswordChangeResult> ChangePasswordAsync(string userId, ChangePasswordRequest request);
+}
+
+public enum PasswordChangeResult
+{
+    Changed,
+    UserNotFound,
+    CurrentPasswordIncorrect,
+    WeakNewPassword,
+    ConfirmationMismatch,
 }
 
 public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : IAuthService
@@ -30,6 +40,21 @@ public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : I
     public Task<bool> UpdateUserNameAsync(string userId, string userName) =>
         repo.UpdateUserNameAsync(userId, userName);
 
+    /// <summary>Order: verify the current password, then new-password complexity, then confirmation match.</summary>
+    public async Task<PasswordChangeResult> ChangePasswordAsync(string userId, ChangePasswordRequest request)
+    {
+        var user = await repo.FindActiveUserAsync(userId);
+        if (user is null) return PasswordChangeResult.UserNotFound;
+        if (!PasswordHasher.Matches(request.CurrentPassword, user.PasswordHash))
+            return PasswordChangeResult.CurrentPasswordIncorrect;
+        if (!PasswordPolicy.IsValid(request.NewPassword))
+            return PasswordChangeResult.WeakNewPassword;
+        if (request.NewPassword != request.ConfirmNewPassword)
+            return PasswordChangeResult.ConfirmationMismatch;
+
+        var updated = await repo.UpdatePasswordAsync(userId, PasswordHasher.Hash(request.NewPassword), DateTime.Now);
+        return updated ? PasswordChangeResult.Changed : PasswordChangeResult.UserNotFound;
+    }
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
         var user = await repo.FindActiveUserAsync(request.UserId);

@@ -11,4 +11,6 @@ public interface IAuthRepository
     Task<string?> GetAppConfigJsonAsync();
     /// <returns>false when no active user has the given UserId.</returns>
     Task<bool> UpdateUserNameAsync(string userId, string userName);
+    /// <summary>Sets PasswordHash and PasswordUpdatedTime. Returns false when no active user matches.</summary>
+    Task<bool> UpdatePasswordAsync(string userId, string passwordHash, DateTime updatedAt);
 }

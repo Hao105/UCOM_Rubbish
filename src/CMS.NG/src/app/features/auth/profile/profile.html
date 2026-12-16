@@ -28,3 +28,30 @@
     </div>
   </form>
 </div>
+
+<div class="card profile-card">
+  <form class="profile-form" (ngSubmit)="changePassword()" name="changePasswordForm">
+    <h2>變更密碼 Change Password</h2>
+
+    <label for="currentPassword">目前密碼 Current password</label>
+    <input pInputText id="currentPassword" name="currentPassword" type="password"
+           autocomplete="current-password" [(ngModel)]="currentPassword" />
+
+    <label for="newPassword">新密碼 New password</label>
+    <input pInputText id="newPassword" name="newPassword" type="password"
+           autocomplete="new-password" [(ngModel)]="newPassword" />
+
+    <label for="confirmNewPassword">確認新密碼 Confirm new password</label>
+    <input pInputText id="confirmNewPassword" name="confirmNewPassword" type="password"
+           autocomplete="new-password" [(ngModel)]="confirmNewPassword" />
+
+    @if (passwordError()) {
+      <p class="error" role="alert">{{ passwordError() }}</p>
+    }
+
+    <div class="actions">
+      <p-button type="submit" label="變更密碼 Change" icon="pi pi-key"
+                [loading]="changingPassword()" [disabled]="changingPassword()" />
+    </div>
+  </form>
+</div>

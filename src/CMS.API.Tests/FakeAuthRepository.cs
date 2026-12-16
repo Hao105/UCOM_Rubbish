@@ -28,6 +28,20 @@ public class FakeAuthRepository : IAuthRepository
     public Task<IEnumerable<string>> GetRoleIdsAsync(string userId) =>
         Task.FromResult<IEnumerable<string>>(_roles.GetValueOrDefault(userId) ?? []);
 
+    private readonly Dictionary<string, DateTime> _passwordUpdated = [];
+
+    public string PasswordHashOf(string userId) => _users.First(u => u.UserId == userId).PasswordHash;
+    public DateTime? PasswordUpdatedOf(string userId) => _passwordUpdated.TryGetValue(userId, out var t) ? t : null;
+
+    public Task<bool> UpdatePasswordAsync(string userId, string passwordHash, DateTime updatedAt)
+    {
+        var user = _users.FirstOrDefault(u => u.IsActive && u.UserId == userId);
+        if (user is null) return Task.FromResult(false);
+        user.PasswordHash = passwordHash;
+        _passwordUpdated[userId] = updatedAt;
+        return Task.FromResult(true);
+    }
+
     public string? UserNameOf(string userId) => _users.FirstOrDefault(u => u.UserId == userId)?.UserName;
 
     public Task<bool> UpdateUserNameAsync(string userId, string userName)

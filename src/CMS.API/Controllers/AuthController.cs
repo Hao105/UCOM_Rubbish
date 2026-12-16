@@ -33,4 +33,22 @@ public class AuthController(IAuthService auth) : ControllerBase
             ? Ok(new ProfileResponse { UserId = userId, UserName = userName })
             : NotFound();
     }
+
+    /// <summary>Changes the signed-in user's own password. The target row is the JWT's userId.</summary>
+    [HttpPost("change-password")]
+    public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userId = User.FindFirstValue(AuthClaims.UserId);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        return await auth.ChangePasswordAsync(userId, request) switch
+        {
+            PasswordChangeResult.Changed => NoContent(),
+            PasswordChangeResult.UserNotFound => NotFound(),
+            PasswordChangeResult.CurrentPasswordIncorrect => BadRequest(new { message = "current password is incorrect" }),
+            PasswordChangeResult.WeakNewPassword => BadRequest(new { message = PasswordPolicy.Message }),
+            PasswordChangeResult.ConfirmationMismatch => BadRequest(new { message = "new password and confirmation do not match" }),
+            _ => BadRequest(),
+        };
+    }
 }

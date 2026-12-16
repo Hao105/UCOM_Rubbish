@@ -38,4 +38,15 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
             new { userId, userName });
         return rows > 0;
     }
+
+    public async Task<bool> UpdatePasswordAsync(string userId, string passwordHash, DateTime updatedAt)
+    {
+        using var conn = db.Create();
+        var rows = await conn.ExecuteAsync("""
+            UPDATE AppUser
+            SET PasswordHash = @passwordHash, PasswordUpdatedTime = @updatedAt
+            WHERE UserId = @userId AND IsActive = 1
+            """, new { userId, passwordHash, updatedAt });
+        return rows > 0;
+    }
 }
