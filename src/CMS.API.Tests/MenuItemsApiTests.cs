@@ -54,6 +54,15 @@ public class MenuItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task ItemEndpoints_ForNonAdmin_Returns403_ForGetById_Put_AndDelete()
+    {
+        using var client = await ClientAsync("dave", FakeAuthRepository.DavePassword);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{Base}/2")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Base}/2", Leaf(parent: 1, route: "/x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{Base}/2")).StatusCode);
+    }
+
+    [Fact]
     public async Task List_ForAdmin_IncludesInactiveItems()
     {
         using var client = await ClientAsync("alice", "Alice#Test1");
