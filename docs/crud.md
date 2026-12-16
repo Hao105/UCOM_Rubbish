@@ -21,7 +21,7 @@ Skill: `.claude/skills/crud`. Spec first: `spec/{sub-system}/{Table}.md`, then b
 - List: session keys `{entity}-list-filters`. Filter drawer `p-drawer`. `p-select` in drawer uses `appendTo="body"`.
 - Checkbox filters: unchecked is `null`, never `false` (both the Angular `search()` and the backend).
 - Form: reactive forms. `p-datepicker` ↔ ISO string via `core/utils/date-only.ts`. Multi-select for n-n: `[maxSelectedLabels]="9999"`.
-- Sidebar entries in `app.ts` under the matching `navGroups` item; Admin items sit in the role-gated group.
+- Sidebar is DB-driven: add a `MenuItem` row (group → leaf with `Route`) in `database/menu.sql` and grant it to the roles that should see it via `RoleMenuItem`. Do not edit `app.ts`; the sidebar comes from `/api/menu/me`.
 - Routes: `new` before `:id`.
 - Form-spec routing: `provideRouter([{ path: '**', children: [] }])` so post-save navigation doesn't log errors.
 
