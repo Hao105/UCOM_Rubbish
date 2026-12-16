@@ -1,0 +1,68 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using CMS.API.Models;
+using CMS.API.Repositories;
+using Microsoft.IdentityModel.Tokens;
+
+namespace CMS.API.Services;
+
+/// <summary>JWT claim names shared by token issuance and the API.</summary>
+public static class AuthClaims
+{
+    public const string UserId = "userId";
+    public const string UserName = "userName";
+    public const string Role = "role";
+}
+
+public interface IAuthService
+{
+    /// <returns>null when credentials are invalid (unknown / inactive user or wrong password).</returns>
+    Task<LoginResponse?> LoginAsync(LoginRequest request);
+}
+
+public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : IAuthService
+{
+    public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(24);
+
+    public async Task<LoginResponse?> LoginAsync(LoginRequest request)
+    {
+        var user = await repo.FindActiveUserAsync(request.UserId);
+        // Exact UserId match: SQL collation may be case-insensitive, so re-check ordinally.
+        if (user is null || !string.Equals(user.UserId, request.UserId, StringComparison.Ordinal))
+            return null;
+        if (!PasswordHasher.Matches(request.Password, user.PasswordHash))
+            return null;
+
+        var roles = await repo.GetRoleIdsAsync(user.UserId);
+        var config = await appConfig.GetAsync();
+
+        return new LoginResponse
+        {
+            UserId = user.UserId,
+            UserName = user.UserName,
+            AccessToken = IssueToken(user, roles, config),
+        };
+    }
+
+    private static string IssueToken(AuthUser user, IEnumerable<string> roleIds, AppConfig config)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.UserId),
+            new(AuthClaims.UserId, user.UserId),
+            new(AuthClaims.UserName, user.UserName),
+        };
+        claims.AddRange(roleIds.Select(r => new Claim(AuthClaims.Role, r)));
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config.SymmetricSecurityKey));
+        var now = DateTime.UtcNow;
+        var token = new JwtSecurityToken(
+            claims: claims,
+            notBefore: now,
+            expires: now.Add(TokenLifetime),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}

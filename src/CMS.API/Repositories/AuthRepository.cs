@@ -1,0 +1,32 @@
+using CMS.API.Data;
+using CMS.API.Models;
+using Dapper;
+
+namespace CMS.API.Repositories;
+
+public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
+{
+    public async Task<AuthUser?> FindActiveUserAsync(string userId)
+    {
+        using var conn = db.Create();
+        return await conn.QuerySingleOrDefaultAsync<AuthUser>("""
+            SELECT UserId, UserName, IsActive, PasswordHash
+            FROM AppUser
+            WHERE UserId = @userId AND IsActive = 1
+            """, new { userId });
+    }
+
+    public async Task<IEnumerable<string>> GetRoleIdsAsync(string userId)
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<string>(
+            "SELECT RoleId FROM AppUserRole WHERE UserId = @userId ORDER BY RoleId", new { userId });
+    }
+
+    public async Task<string?> GetAppConfigJsonAsync()
+    {
+        using var conn = db.Create();
+        return await conn.ExecuteScalarAsync<string?>(
+            "SELECT configValue FROM SysConfig WHERE configKey = 'appConfig'");
+    }
+}
