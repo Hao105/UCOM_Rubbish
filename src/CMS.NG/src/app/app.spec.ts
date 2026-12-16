@@ -10,6 +10,10 @@ import { AUTH_STORAGE_KEY, AuthService } from './core/auth/auth.service';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { environment } from '@env/environment';
 
+function adminGroup(el: HTMLElement): HTMLElement | undefined {
+  return Array.from(el.querySelectorAll<HTMLElement>('.nav-group')).find((b) => b.textContent?.includes('系統管理 Admin'));
+}
+
 describe('App', () => {
   beforeEach(async () => {
     sessionStorage.clear();
@@ -42,7 +46,7 @@ describe('App', () => {
 
   it('renders the 系統管理 Admin > 角色 AppRole sidebar entry for Admin users', () => {
     const el = create(['Admin']);
-    expect(el.querySelector('.nav-group')?.textContent).toContain('系統管理 Admin');
+    expect(adminGroup(el)).toBeTruthy();
     const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
     expect(link.textContent).toContain('角色 AppRole');
     expect(link.getAttribute('href')).toBe('/app-roles');
@@ -50,8 +54,8 @@ describe('App', () => {
 
   it('hides the 系統管理 Admin group for users without the Admin role', () => {
     const el = create(['User', 'Editor']);
-    expect(el.querySelector('.nav-group')).toBeNull();
-    expect(el.querySelector('a.nav-item')).toBeNull();
+    expect(adminGroup(el)).toBeUndefined();
+    expect(el.querySelector('a[href="/app-roles"]')).toBeNull();
   });
 
   it('shows the signed-in UserName in the app shell', () => {

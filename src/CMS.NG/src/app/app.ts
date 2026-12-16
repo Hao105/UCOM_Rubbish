@@ -43,6 +43,11 @@ export class App {
         { label: '上架狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' },
       ],
     },
+    {
+      label: '課程管理 Course',
+      icon: 'pi pi-book',
+      items: [{ label: '原廠 Partner', icon: 'pi pi-building', route: '/partners' }],
+    },
   ];
 
   protected readonly visibleNavGroups = computed(() => {
