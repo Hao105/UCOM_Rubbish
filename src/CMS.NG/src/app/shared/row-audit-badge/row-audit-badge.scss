@@ -1,0 +1,18 @@
+.row-audit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.latest {
+  color: var(--p-text-color);
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+}
+
+.center {
+  text-align: center;
+}

@@ -1,10 +1,11 @@
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
+public class CourseRepository(IDbConnectionFactory db, IRowAuditWriter audit) : ICourseRepository
 {
     private const string SelectSql = """
         SELECT c.pkid, c.Title, c.OfficialTitle, c.CourseId, c.ProdCourseId, c.FriendlyUrl, c.DisplayOrder,
@@ -93,6 +94,8 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
             """, Bind(request), tx);
 
         await InsertJobCategoriesAsync(conn, tx, pkid, request.JobCategoryPkids);
+        var inserted = await LoadAsync(conn, tx, pkid);
+        await audit.LogInsertAsync(conn, tx, "Course", inserted!);
         tx.Commit();
         return pkid;
     }
@@ -102,6 +105,9 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
         using var conn = db.Create();
         conn.Open();
         using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
 
         var rows = await conn.ExecuteAsync("""
             UPDATE Course
@@ -119,6 +125,8 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
         // n-n: delete-then-reinsert so the stored set equals the request set.
         await conn.ExecuteAsync("DELETE FROM CourseJobCategories WHERE Course_pkid = @pkid", new { pkid = request.Pkid }, tx);
         await InsertJobCategoriesAsync(conn, tx, request.Pkid, request.JobCategoryPkids);
+        var after = await LoadAsync(conn, tx, request.Pkid);
+        await audit.LogUpdateAsync(conn, tx, "Course", before, after!);
         tx.Commit();
         return true;
     }
@@ -129,13 +137,21 @@ public class CourseRepository(IDbConnectionFactory db) : ICourseRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
+        var before = await LoadAsync(conn, tx, pkid);
+        if (before is null) return false;
+
         // Remove our own n-n rows first. Other references (CourseFAQ, ...) still raise SQL 547 → 409.
         await conn.ExecuteAsync("DELETE FROM CourseJobCategories WHERE Course_pkid = @pkid", new { pkid }, tx);
         var rows = await conn.ExecuteAsync("DELETE FROM Course WHERE pkid = @pkid", new { pkid }, tx);
         if (rows == 0) return false;
+        await audit.LogDeleteAsync(conn, tx, "Course", before);
         tx.Commit();
         return true;
     }
+
+    /// <summary>Reads one row inside the caller's transaction, so before/after see the same state as the change.</summary>
+    private static Task<Course?> LoadAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<Course>($"{SelectSql} WHERE c.pkid = @pkid", new { pkid }, tx);
 
     private static Task InsertJobCategoriesAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, int coursePkid, IEnumerable<int> jobCategoryPkids)
     {

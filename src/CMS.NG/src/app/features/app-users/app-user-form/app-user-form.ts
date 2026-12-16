@@ -11,10 +11,11 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AppUserRequest } from '../../../core/models/app-user.model';
 import { AppUserService } from '../../../core/services/app-user.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-app-user-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, ConfirmDialogModule, InputTextModule],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, ConfirmDialogModule, InputTextModule, RowAuditBadge],
   providers: [ConfirmationService],
   templateUrl: './app-user-form.html',
   styleUrl: './app-user-form.scss',
@@ -32,6 +33,8 @@ export class AppUserForm implements OnInit {
 
   readonly saving = signal(false);
   readonly resetting = signal(false);
+  /** Table pkid of the loaded user (for the audit badge). 0 on /app-users/new. */
+  protected pkid = 0;
 
   /** Reset is an Admin action. The server enforces it too; this only hides the button. */
   readonly isAdmin = computed(() => this.auth.roles().includes('Admin'));
@@ -51,7 +54,10 @@ export class AppUserForm implements OnInit {
     if (this.isEdit) {
       this.form.controls.userId.disable(); // primary key: not editable
       this.service.get(this.id()!).subscribe({
-        next: (u) => this.form.patchValue({ userId: u.userId, userName: u.userName, isActive: u.isActive }),
+        next: (u) => {
+          this.pkid = u.pkid;
+          this.form.patchValue({ userId: u.userId, userName: u.userName, isActive: u.isActive });
+        },
         error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得資料' }),
       });
     }

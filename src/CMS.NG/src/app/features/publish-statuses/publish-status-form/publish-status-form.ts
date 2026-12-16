@@ -10,10 +10,11 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { PublishStatusRequest } from '../../../core/models/publish-status.model';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-publish-status-form',
-  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule, RowAuditBadge],
   templateUrl: './publish-status-form.html',
   styleUrl: './publish-status-form.scss',
 })
@@ -35,6 +36,10 @@ export class PublishStatusForm implements OnInit {
     isPublished: [false],
     isDiscontinued: [false],
   });
+
+  protected get recordPkid(): number | null {
+    return this.isEdit ? Number(this.id()) : null;
+  }
 
   get isEdit(): boolean {
     return !!this.id();

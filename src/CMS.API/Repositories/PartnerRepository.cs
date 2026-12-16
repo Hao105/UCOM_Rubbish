@@ -1,10 +1,11 @@
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class PartnerRepository(IDbConnectionFactory db) : IPartnerRepository
+public class PartnerRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IPartnerRepository
 {
     private const string SelectSql = """
         SELECT pkid, Name, AppKey, NameOnPartnerMenu, NameOnCourseDetailPage, DisplayOrder, ImageFilename
@@ -44,31 +45,60 @@ public class PartnerRepository(IDbConnectionFactory db) : IPartnerRepository
     public async Task<int> CreateAsync(PartnerRequest request)
     {
         using var conn = db.Create();
-        return await conn.ExecuteScalarAsync<int>("""
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var pkid = await conn.ExecuteScalarAsync<int>("""
             INSERT INTO Partner (Name, AppKey, NameOnPartnerMenu, NameOnCourseDetailPage, DisplayOrder, ImageFilename)
             VALUES (@Name, @AppKey, @NameOnPartnerMenu, @NameOnCourseDetailPage, @DisplayOrder, @ImageFilename);
             SELECT CAST(SCOPE_IDENTITY() AS int);
-            """, request);
+            """, request, tx);
+        var inserted = await LoadAsync(conn, tx, pkid);
+        await audit.LogInsertAsync(conn, tx, "Partner", inserted!);
+        tx.Commit();
+        return pkid;
     }
 
     public async Task<bool> UpdateAsync(PartnerRequest request)
     {
         using var conn = db.Create();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+
         var rows = await conn.ExecuteAsync("""
             UPDATE Partner
             SET Name = @Name, AppKey = @AppKey, NameOnPartnerMenu = @NameOnPartnerMenu,
                 NameOnCourseDetailPage = @NameOnCourseDetailPage, DisplayOrder = @DisplayOrder,
                 ImageFilename = @ImageFilename
             WHERE pkid = @Pkid
-            """, request);
-        return rows > 0;
+            """, request, tx);
+        if (rows == 0) return false;
+        var after = await LoadAsync(conn, tx, request.Pkid);
+        await audit.LogUpdateAsync(conn, tx, "Partner", before, after!);
+        tx.Commit();
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int pkid)
     {
         using var conn = db.Create();
-        return await conn.ExecuteAsync("DELETE FROM Partner WHERE pkid = @pkid", new { pkid }) > 0;
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, pkid);
+        if (before is null) return false;
+        var rows = await conn.ExecuteAsync("DELETE FROM Partner WHERE pkid = @pkid", new { pkid }, tx);
+        if (rows == 0) return false;
+        await audit.LogDeleteAsync(conn, tx, "Partner", before);
+        tx.Commit();
+        return true;
     }
+
+    private static Task<Partner?> LoadAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<Partner>($"{SelectSql} WHERE pkid = @pkid", new { pkid }, tx);
 
     private static string EscapeLike(string s) =>
         s.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");

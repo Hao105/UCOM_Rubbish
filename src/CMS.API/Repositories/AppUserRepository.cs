@@ -1,10 +1,11 @@
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
+public class AppUserRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAppUserRepository
 {
     private const string SelectSql = """
         SELECT pkid, UserId, UserName, IsActive, PasswordUpdatedTime
@@ -49,26 +50,55 @@ public class AppUserRepository(IDbConnectionFactory db) : IAppUserRepository
     public async Task CreateAsync(AppUserRequest request, string passwordHash, DateTime passwordUpdatedTime)
     {
         using var conn = db.Create();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
         await conn.ExecuteAsync("""
             INSERT INTO AppUser (UserId, UserName, IsActive, PasswordHash, PasswordUpdatedTime)
             VALUES (@UserId, @UserName, @IsActive, @passwordHash, @passwordUpdatedTime)
-            """, new { request.UserId, request.UserName, request.IsActive, passwordHash, passwordUpdatedTime });
+            """, new { request.UserId, request.UserName, request.IsActive, passwordHash, passwordUpdatedTime }, tx);
+        // SelectSql never includes PasswordHash, so the audit row cannot capture it.
+        var inserted = await LoadAsync(conn, tx, request.UserId);
+        await audit.LogInsertAsync(conn, tx, "AppUser", inserted!);
+        tx.Commit();
     }
 
     public async Task<bool> UpdateAsync(AppUserRequest request)
     {
         using var conn = db.Create();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, request.UserId);
+        if (before is null) return false;
+
         var rows = await conn.ExecuteAsync("""
             UPDATE AppUser SET UserName = @UserName, IsActive = @IsActive WHERE UserId = @UserId
-            """, request);
-        return rows > 0;
+            """, request, tx);
+        if (rows == 0) return false;
+        var after = await LoadAsync(conn, tx, request.UserId);
+        await audit.LogUpdateAsync(conn, tx, "AppUser", before, after!);
+        tx.Commit();
+        return true;
     }
 
     public async Task<bool> DeleteAsync(string userId)
     {
         using var conn = db.Create();
-        return await conn.ExecuteAsync("DELETE FROM AppUser WHERE UserId = @userId", new { userId }) > 0;
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, userId);
+        if (before is null) return false;
+        var rows = await conn.ExecuteAsync("DELETE FROM AppUser WHERE UserId = @userId", new { userId }, tx);
+        if (rows == 0) return false;
+        await audit.LogDeleteAsync(conn, tx, "AppUser", before);
+        tx.Commit();
+        return true;
     }
+
+    private static Task<AppUser?> LoadAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, string userId) =>
+        conn.QuerySingleOrDefaultAsync<AppUser>($"{SelectSql} WHERE UserId = @userId", new { userId }, tx);
 
     private static string EscapeLike(string s) =>
         s.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");

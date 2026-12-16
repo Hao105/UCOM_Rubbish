@@ -1,3 +1,4 @@
+import { provideRowAuditStub } from '../../../shared/row-audit-badge/row-audit-badge.test-helpers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -16,7 +17,8 @@ describe('PublishStatusForm', () => {
     service.create.and.returnValue(of({ pkid: 9 }));
     await TestBed.configureTestingModule({
       imports: [PublishStatusForm],
-      providers: [provideRouter([]), provideNoopAnimations(), MessageService, { provide: PublishStatusService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),provideRouter([]), provideNoopAnimations(), MessageService, { provide: PublishStatusService, useValue: service }],
     }).compileComponents();
     fixture = TestBed.createComponent(PublishStatusForm);
     component = fixture.componentInstance;

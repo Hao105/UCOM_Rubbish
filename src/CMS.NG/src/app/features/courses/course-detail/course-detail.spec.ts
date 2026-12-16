@@ -1,3 +1,4 @@
+import { provideRowAuditStub } from '../../../shared/row-audit-badge/row-audit-badge.test-helpers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -22,6 +23,7 @@ describe('CourseDetail', () => {
     await TestBed.configureTestingModule({
       imports: [CourseDetail],
       providers: [
+        provideRowAuditStub(),
         provideRouter([]), provideNoopAnimations(),
         { provide: CourseService, useValue: service },
         { provide: LookupService, useValue: lookups },

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '@env/environment';
+import { MessageService } from 'primeng/api';
 import { AUTH_STORAGE_KEY } from './auth.service';
 import { authInterceptor } from './auth.interceptor';
 import { signIn } from './auth.test-helpers';
@@ -12,6 +13,7 @@ describe('authInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let router: Router;
+  let messages: MessageService;
 
   beforeEach(() => {
     sessionStorage.clear();
@@ -20,12 +22,15 @@ describe('authInterceptor', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        MessageService,
       ],
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
+    messages = TestBed.inject(MessageService);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    spyOn(messages, 'add');
   });
 
   afterEach(() => {
@@ -68,6 +73,44 @@ describe('authInterceptor', () => {
 
     expect(errorStatus).toBe(401);
     expect(sessionStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
+  });
+
+  it('on 500 shows a friendly toast with the safe server message and still passes the error on', () => {
+    let errorStatus: number | undefined;
+    http.get(api).subscribe({ error: (e) => (errorStatus = e.status) });
+
+    backend.expectOne(api).flush(
+      { message: 'An unexpected error occurred.' },
+      { status: 500, statusText: 'Internal Server Error' },
+    );
+
+    expect(errorStatus).toBe(500);
+    expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({
+      severity: 'error',
+      detail: 'An unexpected error occurred.',
+    }));
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('on 500 with no safe message falls back to a generic toast', () => {
+    http.get(api).subscribe({ error: () => {} });
+
+    backend.expectOne(api).flush('<html>boom</html>', { status: 500, statusText: 'Internal Server Error' });
+
+    expect(messages.add).toHaveBeenCalledWith(jasmine.objectContaining({
+      severity: 'error',
+      detail: '系統發生錯誤，請稍後再試。',
+    }));
+  });
+
+  it('a 401 does not show a toast (it redirects to Login instead)', () => {
+    signIn(['Admin']);
+    http.get(api).subscribe({ error: () => {} });
+
+    backend.expectOne(api).flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(messages.add).not.toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 

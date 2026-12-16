@@ -17,11 +17,12 @@ import { LookupItem } from '../../../core/models/lookup.model';
 import { CourseService } from '../../../core/services/course.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { toDate, toIso } from '../../../core/utils/date-only';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-course-form',
   imports: [ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, DatePickerModule, InputNumberModule,
-    InputTextModule, MultiSelectModule, SelectModule, TextareaModule],
+    InputTextModule, MultiSelectModule, SelectModule, TextareaModule, RowAuditBadge],
   templateUrl: './course-form.html',
   styleUrl: './course-form.scss',
 })
@@ -43,7 +44,7 @@ export class CourseForm implements OnInit {
   publishStatuses: LookupItem[] = [];
   jobCategories: LookupItem[] = [];
 
-  private pkid = 0;
+  protected pkid = 0;
 
   readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],

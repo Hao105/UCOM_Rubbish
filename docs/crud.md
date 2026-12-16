@@ -26,7 +26,7 @@ Skill: `.claude/skills/crud`. Spec first: `spec/{sub-system}/{Table}.md`, then b
 - Form-spec routing: `provideRouter([{ path: '**', children: [] }])` so post-save navigation doesn't log errors.
 
 ## Deviations from the skill (accepted in this repo)
-- No RowAudit writer or row-audit badge (no RowAudit convention here).
+- RowAudit logging and the row-audit badge are required here (see `docs/cross-cutting.md`).
 - Tests use fakes, not Moq. Route names are kebab-plural.
 - Child tables of Course (CourseFAQ, CourseRelatedLink, …) are out of scope; deleting a parent that they reference returns 409.
 - Fakes cannot raise `SqlException`, so 547/2627 paths are not unit-tested.

@@ -17,6 +17,7 @@ import {
 import { FeaturedPromoItemService } from '../../../core/services/featured-promo-item.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { parseIso, toIso } from '../../../core/utils/date.util';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 import { CLIPBOARD_KEY } from '../featured-promo-item-list/featured-promo-item-list';
 
 export const MIN_SLOT = 1;
@@ -24,7 +25,7 @@ export const MAX_SLOT = 3;
 
 @Component({
   selector: 'app-featured-promo-item-form',
-  imports: [ReactiveFormsModule, ButtonModule, DatePickerModule, InputTextModule, SelectModule, TextareaModule],
+  imports: [ReactiveFormsModule, ButtonModule, DatePickerModule, InputTextModule, SelectModule, TextareaModule, RowAuditBadge],
   templateUrl: './featured-promo-item-form.html',
   styleUrl: './featured-promo-item-form.scss',
 })
