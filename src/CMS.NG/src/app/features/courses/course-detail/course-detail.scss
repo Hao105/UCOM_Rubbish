@@ -1,0 +1,18 @@
+.detail {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px 16px;
+  margin: 0;
+
+  dt {
+    color: #6b7280;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.pre {
+  white-space: pre-wrap;
+}

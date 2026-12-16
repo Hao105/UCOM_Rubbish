@@ -1,0 +1,117 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="page-header">
+    <h1>{{ isEdit ? '編輯課程' : '新增課程' }}</h1>
+    <div class="actions">
+      <p-button type="button" label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
+      <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" [disabled]="!loaded()" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>基本資料</h2>
+    <div class="grid">
+      <div class="field span-2">
+        <label for="title">課程名稱 <span class="required">*</span></label>
+        <input pInputText id="title" formControlName="title" />
+        @if (isInvalid('title')) { <small class="error">必填，最多 200 字</small> }
+      </div>
+      <div class="field span-2">
+        <label for="officialTitle">正式名稱</label>
+        <input pInputText id="officialTitle" formControlName="officialTitle" />
+      </div>
+      <div class="field">
+        <label for="courseId">簡介代碼 <span class="required">*</span></label>
+        <input pInputText id="courseId" formControlName="courseId" />
+        @if (isInvalid('courseId')) { <small class="error">必填，最多 50 字</small> }
+      </div>
+      <div class="field">
+        <label for="prodCourseId">科目代碼 <span class="required">*</span></label>
+        <input pInputText id="prodCourseId" formControlName="prodCourseId" />
+        @if (isInvalid('prodCourseId')) { <small class="error">必填，最多 50 字</small> }
+      </div>
+      <div class="field">
+        <label for="friendlyUrl">網址代稱 <span class="required">*</span></label>
+        <input pInputText id="friendlyUrl" formControlName="friendlyUrl" />
+        @if (isInvalid('friendlyUrl')) { <small class="error">必填，最多 100 字</small> }
+      </div>
+      <div class="field">
+        <label for="displayOrder">顯示順序 <span class="required">*</span></label>
+        <p-inputnumber inputId="displayOrder" formControlName="displayOrder" [useGrouping]="false" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>分類與參照</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="partnerPkid">原廠 <span class="required">*</span></label>
+        <p-select inputId="partnerPkid" formControlName="partnerPkid" [options]="partners" optionLabel="label" optionValue="pkid"
+                  [filter]="true" appendTo="body" placeholder="請選擇" />
+        @if (isInvalid('partnerPkid')) { <small class="error">請選擇原廠</small> }
+      </div>
+      <div class="field">
+        <label for="courseGroupPkid">課程群組</label>
+        <p-select inputId="courseGroupPkid" formControlName="courseGroupPkid" [options]="courseGroups" optionLabel="label" optionValue="pkid"
+                  [showClear]="true" appendTo="body" placeholder="未指定" />
+      </div>
+      <div class="field">
+        <label for="publishStatusPkid">上架狀態 <span class="required">*</span></label>
+        <p-select inputId="publishStatusPkid" formControlName="publishStatusPkid" [options]="publishStatuses" optionLabel="label" optionValue="pkid"
+                  appendTo="body" placeholder="請選擇" />
+        @if (isInvalid('publishStatusPkid')) { <small class="error">請選擇上架狀態</small> }
+      </div>
+      <div class="field span-2">
+        <label for="jobCategoryPkids">職類（可多選）</label>
+        <p-multiselect inputId="jobCategoryPkids" formControlName="jobCategoryPkids" [options]="jobCategories" optionLabel="label"
+                       optionValue="pkid" display="chip" [maxSelectedLabels]="9999" appendTo="body" placeholder="未指定" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>排程與費用</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="scheduleOn">上架日期 <span class="required">*</span></label>
+        <p-datepicker inputId="scheduleOn" formControlName="scheduleOn" dateFormat="yy-mm-dd" [showIcon]="true" appendTo="body" />
+        @if (isInvalid('scheduleOn')) { <small class="error">請選擇上架日期</small> }
+      </div>
+      <div class="field">
+        <label for="scheduleOff">下架日期 <span class="required">*</span></label>
+        <p-datepicker inputId="scheduleOff" formControlName="scheduleOff" dateFormat="yy-mm-dd" [showIcon]="true" appendTo="body" />
+        @if (isInvalid('scheduleOff')) { <small class="error">請選擇下架日期</small> }
+      </div>
+      <div class="field">
+        <label for="hour">時數 <span class="required">*</span></label>
+        <p-inputnumber inputId="hour" formControlName="hour" [min]="0" [max]="32767" [useGrouping]="false" />
+      </div>
+      <div class="field">
+        <label for="listPrice">定價 <span class="required">*</span></label>
+        <p-inputnumber inputId="listPrice" formControlName="listPrice" [min]="0" [max]="999999999" [minFractionDigits]="0" [maxFractionDigits]="0" />
+      </div>
+      <div class="field">
+        <label for="learningCredit">點數 <span class="required">*</span></label>
+        <p-inputnumber inputId="learningCredit" formControlName="learningCredit" [min]="0" [minFractionDigits]="1" [maxFractionDigits]="1" />
+      </div>
+      <div class="field checkbox-field">
+        <p-checkbox inputId="canRepeat" formControlName="canRepeat" [binary]="true" />
+        <label for="canRepeat">允許重聽</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>內容</h2>
+    <div class="grid">
+      <div class="field span-2"><label for="material">教材</label><input pInputText id="material" formControlName="material" /></div>
+      <div class="field span-2"><label for="objective">課程目標</label><textarea pTextarea id="objective" rows="3" formControlName="objective"></textarea></div>
+      <div class="field span-2"><label for="target">適合對象</label><input pInputText id="target" formControlName="target" /></div>
+      <div class="field span-2"><label for="prerequisites">先修條件</label><textarea pTextarea id="prerequisites" rows="2" formControlName="prerequisites"></textarea></div>
+      <div class="field span-2"><label for="outline">課程大綱</label><textarea pTextarea id="outline" rows="6" formControlName="outline"></textarea></div>
+      <div class="field span-2"><label for="towardCertOrExam">認證／考試</label><textarea pTextarea id="towardCertOrExam" rows="3" formControlName="towardCertOrExam"></textarea></div>
+      <div class="field span-2"><label for="note">備註</label><textarea pTextarea id="note" rows="2" formControlName="note"></textarea></div>
+      <div class="field span-2"><label for="otherInfo">其他資訊</label><textarea pTextarea id="otherInfo" rows="2" formControlName="otherInfo"></textarea></div>
+    </div>
+  </div>
+</form>
