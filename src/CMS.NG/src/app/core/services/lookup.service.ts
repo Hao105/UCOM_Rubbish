@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import { UserLookup } from '../models/app-role.model';
+import { LookupItem } from '../models/lookup.model';
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
@@ -11,5 +12,21 @@ export class LookupService {
 
   appUsers(): Observable<UserLookup[]> {
     return this.http.get<UserLookup[]>(`${this.baseUrl}/app-users`);
+  }
+
+  publishStatuses(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/publish-statuses`);
+  }
+
+  partners(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/partners`);
+  }
+
+  courseGroups(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/course-groups`);
+  }
+
+  jobCategories(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/job-categories`);
   }
 }

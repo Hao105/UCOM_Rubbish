@@ -16,6 +16,7 @@ SqlMapper.AddTypeHandler(new TimeOnlyTypeHandler());
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 builder.Services.AddScoped<IAppRoleRepository, AppRoleRepository>();
 builder.Services.AddScoped<ILookupRepository, LookupRepository>();
+builder.Services.AddScoped<IPublishStatusRepository, PublishStatusRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAppConfigProvider, AppConfigProvider>();
 builder.Services.AddScoped<IAuthService, AuthService>();

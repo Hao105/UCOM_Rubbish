@@ -19,3 +19,12 @@
 - Frontend tests: `TestBed` needs `provideHttpClient()` + `provideHttpClientTesting()` when `AuthService` is injected; use `signIn(roles)` from `auth.test-helpers.ts`.
 - Profile: `PUT /api/Auth/profile` `{ userName }` updates only the JWT's `userId` (body `userId` ignored); UserName trimmed, required. `[AllowAnonymous]` sits on `Login` only, never on the class.
 - Change password: `POST /api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }` for the JWT user. Check order: current password → policy → confirm match. Policy: `PasswordPolicy.cs`, mirrored in `password-policy.ts` (keep both in sync). Success sets `PasswordHash` and `PasswordUpdatedTime = DateTime.Now`, returns 204.
+
+## CRUD scaffolding (/crud skill, lab03)
+- Skill: `.claude/skills/crud`. Spec first: `spec/{sub-system}/{Table}.md`, then build. Existing AppRole code is the reference pattern.
+- Backend: `api/{kebab-plural}`; list/query/get/create/update/delete; Dapper; fakes in tests (no Moq).
+- FK dropdowns: `GET api/lookups/{kebab-plural}` returns `LookupItem { pkid, label }`.
+- Delete blocked by FK (SQL 547) → `409`.
+- Tinyint/smallint pkids are read as `int`; a pkid without IDENTITY (PublishStatus) is supplied by the caller.
+- Checkbox filters: unchecked = no filter (`null`), never `false`.
+- Not implemented (deviation): RowAudit writer and row-audit badge (no RowAudit convention in this repo).
