@@ -1,0 +1,72 @@
+<div class="page-header">
+  <h1>上稿作業 FeaturedPromoItem</h1>
+  <span class="subtitle">首頁精選促銷活動上稿排程（每週一至週日）</span>
+  <div class="actions">
+    <p-button label="新增" icon="pi pi-plus" routerLink="/featured-promo-items/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="toolbar">
+    <p-tabs [value]="filters().trainingCenterPkid ?? 0" (valueChange)="selectCenter($event)">
+      <p-tablist>
+        @for (c of centers(); track c.pkid) {
+          <p-tab [value]="c.pkid">{{ c.name }}</p-tab>
+        }
+      </p-tablist>
+    </p-tabs>
+
+    <div class="week-nav">
+      <p-button icon="pi pi-chevron-left" [text]="true" severity="secondary" pTooltip="上一週"
+                (onClick)="shiftWeek(-1)" aria-label="上一週" />
+      <span class="week-label">{{ weekLabel() }}</span>
+      <p-button icon="pi pi-chevron-right" [text]="true" severity="secondary" pTooltip="下一週"
+                (onClick)="shiftWeek(1)" aria-label="下一週" />
+      <p-button label="本週" severity="secondary" [text]="true" (onClick)="thisWeek()" />
+    </div>
+  </div>
+
+  <p-table
+    [value]="rows()"
+    [loading]="loading()"
+    dataKey="pkid"
+    styleClass="p-datatable-gridlines"
+  >
+    <ng-template #header>
+      <tr>
+        <th class="center" style="width: 130px">上稿日期</th>
+        <th class="center" style="width: 90px">時段</th>
+        <th style="width: 160px">PromoCode</th>
+        <th>主題 Topic</th>
+        <th>說明 Description</th>
+        <th class="center" style="width: 170px">操作</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-item>
+      <tr>
+        <td class="center">{{ item.scheduleOn }}</td>
+        <td class="center">{{ item.slot }}</td>
+        <td>{{ item.promoCode }}</td>
+        <td>{{ item.topic }}</td>
+        <td>{{ item.description }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/featured-promo-items', item.pkid, 'edit']" [attr.aria-label]="'編輯 ' + item.promoCode" />
+          <p-button icon="pi pi-copy" [text]="true" severity="secondary" pTooltip="複製"
+                    (onClick)="copy(item)" [attr.aria-label]="'複製 ' + item.promoCode" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.promoCode" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="center">本週查無上稿資料</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-confirmdialog />

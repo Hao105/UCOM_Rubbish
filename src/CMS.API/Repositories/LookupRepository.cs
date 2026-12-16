@@ -11,6 +11,7 @@ public interface ILookupRepository
     Task<IEnumerable<LookupItem>> GetPartnersAsync();
     Task<IEnumerable<LookupItem>> GetCourseGroupsAsync();
     Task<IEnumerable<LookupItem>> GetJobCategoriesAsync();
+    Task<IEnumerable<TrainingCenterLookup>> GetTrainingCentersAsync();
 }
 
 public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
@@ -48,5 +49,12 @@ public class LookupRepository(IDbConnectionFactory db) : ILookupRepository
         using var conn = db.Create();
         return await conn.QueryAsync<LookupItem>(
             "SELECT pkid AS Pkid, Description AS Label FROM JobCategory ORDER BY pkid");
+    }
+
+    public async Task<IEnumerable<TrainingCenterLookup>> GetTrainingCentersAsync()
+    {
+        using var conn = db.Create();
+        return await conn.QueryAsync<TrainingCenterLookup>(
+            "SELECT pkid, Name FROM TrainingCenter ORDER BY DisplayOrder, pkid");
     }
 }

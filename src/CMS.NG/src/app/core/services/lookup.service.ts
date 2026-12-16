@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import { UserLookup } from '../models/app-role.model';
 import { LookupItem } from '../models/lookup.model';
+import { TrainingCenterLookup } from '../models/featured-promo-item.model';
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
@@ -28,5 +29,9 @@ export class LookupService {
 
   jobCategories(): Observable<LookupItem[]> {
     return this.http.get<LookupItem[]>(`${this.baseUrl}/job-categories`);
+  }
+
+  trainingCenters(): Observable<TrainingCenterLookup[]> {
+    return this.http.get<TrainingCenterLookup[]>(`${this.baseUrl}/training-centers`);
   }
 }

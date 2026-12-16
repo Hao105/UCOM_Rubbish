@@ -38,6 +38,6 @@ Applies to every entity, including ones scaffolded with `/crud`.
 
 ## Known gaps (this branch)
 
-- `FeaturedPromoItem` (Lab04) has no code on this branch, so it is not audited. Apply the pattern when that code is merged.
 - `AuthRepository` password changes and resets are not audited (they are not CRUD Insert/Update/Delete).
-- The test suite uses fakes and has no database. The audit SQL was verified once against the real `CMS` database (Insert, Update with changed columns, no-op update, Delete, and rollback after an FK failure). Re-run that check after changing the audit SQL.
+- `FeaturedPromoItem` ActionDesc for Insert/Delete is the first string property, `TrainingCenterName`, so every Insert/Delete for the same centre reads the same. Changing this needs a decision (for example, record `Topic` instead).
+- The test suite uses fakes and has no database. The audit SQL was verified against the real `CMS` database: Partner (Insert, Update with changed columns, no-op update, Delete), CourseGroup (rollback after an FK failure), and FeaturedPromoItem (Insert, duplicate-slot rollback, Update, no-op update, Delete). Re-run those checks after changing the audit SQL.
