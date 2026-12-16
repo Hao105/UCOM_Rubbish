@@ -1,0 +1,40 @@
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  padding: 28px 28px 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  label {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: #374151;
+  }
+
+  input {
+    width: 100%;
+  }
+
+  .error {
+    margin: 4px 0 0;
+    color: #b91c1c;
+    font-size: 0.85rem;
+  }
+}

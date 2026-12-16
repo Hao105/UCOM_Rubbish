@@ -1,0 +1,60 @@
+<div class="page-header">
+  <h1>原廠 Partner</h1>
+  <span class="subtitle">課程原廠</span>
+  <div class="actions">
+    <p-button label="搜尋條件" icon="pi pi-filter" severity="secondary"
+              [badge]="hasActiveFilters ? '!' : undefined" (onClick)="drawerVisible.set(true)" />
+    <p-button label="新增" icon="pi pi-plus" routerLink="/partners/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table [value]="items()" [loading]="loading()" dataKey="pkid" styleClass="p-datatable-gridlines">
+    <ng-template #header>
+      <tr>
+        <th style="width: 90px">主代碼</th>
+        <th>名稱</th>
+        <th style="width: 110px">AppKey</th>
+        <th>選單名稱</th>
+        <th class="center" style="width: 110px">顯示順序</th>
+        <th class="center" style="width: 150px">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.pkid }}</td>
+        <td>{{ item.name }}</td>
+        <td>{{ item.appKey }}</td>
+        <td>{{ item.nameOnPartnerMenu }}</td>
+        <td class="center">{{ item.displayOrder }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
+                    [routerLink]="['/partners', item.pkid]" [attr.aria-label]="'檢視 ' + item.name" />
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/partners', item.pkid, 'edit']" [attr.aria-label]="'編輯 ' + item.name" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.name" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="6" class="center">查無資料</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-drawer [visible]="drawerVisible()" (visibleChange)="drawerVisible.set($event)" header="搜尋條件" position="right">
+  <form (ngSubmit)="search()">
+    <div class="field">
+      <label for="keyword">關鍵字</label>
+      <input pInputText id="keyword" name="keyword" [(ngModel)]="filters.keyword"
+             placeholder="名稱／AppKey／選單名稱／課程頁名稱" />
+    </div>
+    <div class="drawer-actions">
+      <p-button type="button" label="清除" icon="pi pi-times" severity="secondary" (onClick)="resetFilters()" />
+      <p-button type="submit" label="搜尋" icon="pi pi-search" />
+    </div>
+  </form>
+</p-drawer>
+
+<p-confirmdialog />

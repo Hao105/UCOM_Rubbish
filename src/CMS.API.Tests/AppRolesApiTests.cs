@@ -17,8 +17,16 @@ public class AppRolesApiTests : IDisposable
     public AppRolesApiTests()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<IAppRoleRepository>(_repo))));
+            b.ConfigureServices(s =>
+            {
+                s.Replace(ServiceDescriptor.Singleton<IAppRoleRepository>(_repo));
+                s.Replace(ServiceDescriptor.Scoped<IAuthRepository>(_ => new FakeAuthRepository()));
+            }));
+        // All AppRole endpoints require a Bearer token now; log in as an active user.
+        var token = TestAuth.LoginAsync(_factory.CreateClient(), "alice", FakeAuthRepository.AlicePassword)
+            .GetAwaiter().GetResult();
         _client = _factory.CreateClient();
+        _client.UseBearer(token);
     }
 
     public void Dispose()

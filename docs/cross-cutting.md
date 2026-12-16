@@ -1,0 +1,43 @@
+# Cross-cutting conventions (RowAudit, error handling; lab06)
+
+Applies to every entity, including ones scaffolded with `/crud`.
+
+## Row Audit
+
+**Table** `RowAudit` (already in `database/admin.sql`): `pkid` IDENTITY, `TableName`, `UserName`, `PrimaryKeyValues`, `ActionType` (`Insert|Update|Delete`), `ActionDesc` varchar(1000), `DateTime`. Never insert `pkid`.
+
+**Writer** `Services/RowAuditWriter.cs` (`IRowAuditWriter`): `LogInsertAsync`, `LogUpdateAsync`, `LogDeleteAsync`, each taking `(conn, tx, tableName, entity)`. Pass the repository's own connection and transaction, so an audit row commits or rolls back with its change. Pure rules (reflection, diff, truncation, user name) are in `Services/RowAuditRules.cs`.
+
+**Rules**
+- `PrimaryKeyValues` = the entity's `Pkid` as a string.
+- `UserName` = JWT `userName` claim; `system` when there is no authenticated user.
+- `ActionDesc` for Insert and Delete = the first string property in declaration order (for example `Title`, `Name`, `RoleId`).
+- `ActionDesc` for Update = comma-separated names of changed scalar properties. Collections (n-n lists) are skipped. No change means no row.
+- `ActionDesc` is truncated to 1000 characters.
+
+**Repository pattern** (one transaction, `conn.Open()` then `BeginTransaction()`):
+- Insert: insert, reload the row inside the transaction, `LogInsertAsync`, commit.
+- Update: load `before` inside the transaction (missing → `false`), update (0 rows → `false`), reload `after`, `LogUpdateAsync`, commit.
+- Delete: load `before`, delete (0 rows → `false`), `LogDeleteAsync`, commit.
+- A failing write (for example SQL 547) throws before commit, so no audit row survives.
+- The reload query must not select secret columns. AppUser's `SelectSql` omits `PasswordHash`, so the audit can never capture it.
+
+**Read API** `GET api/rowaudit?tableName={T}&pkid={id}` returns `RowAuditItem[]` (`dateTime`, `userName`, `actionType`, `actionDesc`), newest first.
+
+**Frontend badge** `shared/row-audit-badge/` (`<app-row-audit-badge>`):
+- Inputs: `tableName` (required) and `pkid`. Pass `0`, `null` or `undefined` for an unsaved record: no request is made and it shows "no history".
+- Shows the latest change inline. Clicking opens a `p-dialog` with the full trail.
+- Place it as the first child of the page's `.actions` div (the header toolbar in this codebase; there is no `p-toolbar`).
+- Page specs must provide `provideRowAuditStub()` from `row-audit-badge.test-helpers.ts`, because the badge needs `RowAuditService`.
+
+## Error handling
+
+- `Middleware/ExceptionHandlingMiddleware.cs` is the outermost middleware. It logs the full exception server-side and returns `500 { "message": "An unexpected error occurred." }`.
+- Do not add try/catch for unexpected errors in controllers. Keep the meaningful responses: 400 (validation), 401, 403, 404 and 409 (SQL 547 / 2601 / 2627).
+- Angular: `core/auth/auth.interceptor.ts` shows any 5xx as a `p-toast` error using the server's `message`. A 401 still clears the session and redirects to `/login`.
+
+## Known gaps (this branch)
+
+- `FeaturedPromoItem` (Lab04) has no code on this branch, so it is not audited. Apply the pattern when that code is merged.
+- `AuthRepository` password changes and resets are not audited (they are not CRUD Insert/Update/Delete).
+- The test suite uses fakes and has no database. The audit SQL was verified once against the real `CMS` database (Insert, Update with changed columns, no-op update, Delete, and rollback after an FK failure). Re-run that check after changing the audit SQL.

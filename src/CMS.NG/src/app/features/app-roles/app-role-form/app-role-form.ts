@@ -11,10 +11,11 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { AppRole, AppRoleRequest } from '../../../core/models/app-role.model';
 import { AppRoleService } from '../../../core/services/app-role.service';
 import { LookupService } from '../../../core/services/lookup.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-app-role-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MultiSelectModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, MultiSelectModule, RowAuditBadge],
   templateUrl: './app-role-form.html',
   styleUrl: './app-role-form.scss',
 })
@@ -30,7 +31,7 @@ export class AppRoleForm implements OnInit {
 
   readonly saving = signal(false);
   readonly userOptions = signal<{ userId: string; label: string }[]>([]);
-  private pkid = 0;
+  protected pkid = 0;
 
   readonly form = this.fb.nonNullable.group({
     roleId: ['', [Validators.required, Validators.maxLength(200)]],

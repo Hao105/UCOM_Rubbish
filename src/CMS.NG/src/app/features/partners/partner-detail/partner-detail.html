@@ -1,0 +1,26 @@
+<div class="page-header">
+  <h1>原廠 Partner</h1>
+  <div class="actions">
+    <app-row-audit-badge tableName="Partner" [pkid]="item()?.pkid" />
+    <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/partners" />
+    @if (item(); as item) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/partners', item.pkid, 'edit']" />
+    }
+  </div>
+</div>
+
+@if (notFound()) {
+  <div class="card"><p>查無此資料</p></div>
+} @else if (item(); as item) {
+  <div class="card">
+    <dl class="detail">
+      <dt>主代碼</dt><dd>{{ item.pkid }}</dd>
+      <dt>名稱</dt><dd>{{ item.name }}</dd>
+      <dt>AppKey</dt><dd>{{ item.appKey }}</dd>
+      <dt>選單名稱</dt><dd>{{ item.nameOnPartnerMenu }}</dd>
+      <dt>課程頁名稱</dt><dd>{{ item.nameOnCourseDetailPage }}</dd>
+      <dt>顯示順序</dt><dd>{{ item.displayOrder }}</dd>
+      <dt>圖檔</dt><dd>{{ item.imageFilename ?? '—' }}</dd>
+    </dl>
+  </div>
+}

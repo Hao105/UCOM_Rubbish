@@ -1,3 +1,4 @@
+import { provideRowAuditStub } from '../../../shared/row-audit-badge/row-audit-badge.test-helpers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -25,7 +26,8 @@ describe('AppRoleDetail', () => {
   async function create(id: string): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [AppRoleDetail],
-      providers: [provideRouter([]), { provide: AppRoleService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),provideRouter([]), { provide: AppRoleService, useValue: service }],
     }).compileComponents();
     fixture = TestBed.createComponent(AppRoleDetail);
     fixture.componentRef.setInput('id', id);
