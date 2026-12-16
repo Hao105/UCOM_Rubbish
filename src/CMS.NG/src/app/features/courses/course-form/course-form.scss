@@ -28,3 +28,11 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Keeps the Save / Cancel toolbar pinned while a long form scrolls. Sticks within the form only. */
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
+}
