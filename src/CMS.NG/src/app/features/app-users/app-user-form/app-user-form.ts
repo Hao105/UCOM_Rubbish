@@ -1,24 +1,29 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { AuthService } from '../../../core/auth/auth.service';
 import { AppUserRequest } from '../../../core/models/app-user.model';
 import { AppUserService } from '../../../core/services/app-user.service';
 
 @Component({
   selector: 'app-app-user-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, InputTextModule],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, CheckboxModule, ConfirmDialogModule, InputTextModule],
+  providers: [ConfirmationService],
   templateUrl: './app-user-form.html',
   styleUrl: './app-user-form.scss',
 })
 export class AppUserForm implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(AppUserService);
+  private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
 
@@ -26,6 +31,10 @@ export class AppUserForm implements OnInit {
   readonly id = input<string>();
 
   readonly saving = signal(false);
+  readonly resetting = signal(false);
+
+  /** Reset is an Admin action. The server enforces it too; this only hides the button. */
+  readonly isAdmin = computed(() => this.auth.roles().includes('Admin'));
 
   /** No password control exists: the initial password is the server's default, and resets use their own endpoint. */
   readonly form = this.fb.nonNullable.group({
@@ -81,7 +90,45 @@ export class AppUserForm implements OnInit {
     });
   }
 
+  /** Asks for confirmation before the reset; the dialog's accept calls performReset(). */
+  confirmReset(): void {
+    const userId = this.id()!;
+    this.confirm.confirm({
+      header: '重設為預設密碼',
+      message: `確定要將使用者「${escapeHtml(userId)}」的密碼重設為系統預設密碼？該使用者之後須以預設密碼登入。`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: '重設',
+      rejectLabel: '取消',
+      acceptButtonStyleClass: 'p-button-warn',
+      rejectButtonStyleClass: 'p-button-secondary p-button-text',
+      accept: () => this.performReset(userId),
+    });
+  }
+
+  /** Sends only the UserId. The password, default or otherwise, is never sent or shown. */
+  performReset(userId: string): void {
+    this.resetting.set(true);
+    this.auth.resetPassword(userId).subscribe({
+      next: () => {
+        this.resetting.set(false);
+        this.messages.add({ severity: 'success', summary: '已重設', detail: `${userId} 已還原為預設密碼` });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.resetting.set(false);
+        this.messages.add({
+          severity: 'error',
+          summary: '重設失敗',
+          detail: err.status === 403 ? '只有管理員可以重設密碼' : '請稍後再試',
+        });
+      },
+    });
+  }
+
   cancel(): void {
     this.router.navigate(this.isEdit ? ['/app-users', this.id()] : ['/app-users']);
   }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }

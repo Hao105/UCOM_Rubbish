@@ -46,6 +46,11 @@ export class AuthService {
     });
   }
 
+  /** Admin only: resets another user to the system default password. Only the UserId is sent; nothing comes back. */
+  resetPassword(userId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, { userId });
+  }
+
   /** Clears the stored profile (logout, 401, expired token). */
   logout(): void {
     sessionStorage.removeItem(AUTH_STORAGE_KEY);

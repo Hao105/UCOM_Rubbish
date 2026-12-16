@@ -25,7 +25,7 @@ describe('CourseForm', () => {
     await TestBed.configureTestingModule({
       imports: [CourseForm],
       providers: [
-        provideRouter([]), provideNoopAnimations(), MessageService,
+        provideRouter([{ path: "**", children: [] }]), provideNoopAnimations(), MessageService,
         { provide: CourseService, useValue: service },
         { provide: LookupService, useValue: lookups },
       ],

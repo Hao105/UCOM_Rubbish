@@ -51,4 +51,10 @@ public class AuthController(IAuthService auth) : ControllerBase
             _ => BadRequest(),
         };
     }
+
+    /// <summary>Admin only: resets another user's password to the system default. Returns only 204/404.</summary>
+    [HttpPost("reset-password")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult> ResetPassword([FromBody] ResetPasswordRequest request) =>
+        await auth.ResetPasswordAsync(request.UserId) ? NoContent() : NotFound();
 }

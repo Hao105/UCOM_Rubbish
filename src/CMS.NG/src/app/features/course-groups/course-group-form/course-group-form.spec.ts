@@ -16,7 +16,7 @@ describe('CourseGroupForm', () => {
     service.create.and.returnValue(of({ pkid: 3 }));
     await TestBed.configureTestingModule({
       imports: [CourseGroupForm],
-      providers: [provideRouter([]), provideNoopAnimations(), MessageService, { provide: CourseGroupService, useValue: service }],
+      providers: [provideRouter([{ path: "**", children: [] }]), provideNoopAnimations(), MessageService, { provide: CourseGroupService, useValue: service }],
     }).compileComponents();
     fixture = TestBed.createComponent(CourseGroupForm);
     component = fixture.componentInstance;

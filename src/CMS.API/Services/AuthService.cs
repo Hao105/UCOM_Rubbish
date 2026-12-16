@@ -22,6 +22,8 @@ public interface IAuthService
     /// <returns>false when no active user has the given UserId.</returns>
     Task<bool> UpdateUserNameAsync(string userId, string userName);
     Task<PasswordChangeResult> ChangePasswordAsync(string userId, ChangePasswordRequest request);
+    /// <summary>Sets PasswordHash = SHA256(defaultPassword) and PasswordUpdatedTime = now. false when no active user matches.</summary>
+    Task<bool> ResetPasswordAsync(string userId);
 }
 
 public enum PasswordChangeResult
@@ -55,6 +57,12 @@ public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : I
         var updated = await repo.UpdatePasswordAsync(userId, PasswordHasher.Hash(request.NewPassword), DateTime.Now);
         return updated ? PasswordChangeResult.Changed : PasswordChangeResult.UserNotFound;
     }
+    public async Task<bool> ResetPasswordAsync(string userId)
+    {
+        var hash = (await appConfig.GetAsync()).DefaultPasswordHash(); // read at runtime, never hard-coded
+        return await repo.UpdatePasswordAsync(userId, hash, DateTime.Now);
+    }
+
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
         var user = await repo.FindActiveUserAsync(request.UserId);
