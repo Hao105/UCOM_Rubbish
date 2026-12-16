@@ -71,6 +71,14 @@ builder.Services.AddAuthorizationBuilder()
         .Build());
 
 builder.Services.AddControllers();
+// Live Metrics / request telemetry. Enabled only when a connection string is configured
+// (APPLICATIONINSIGHTS_CONNECTION_STRING env var or ApplicationInsights:ConnectionString,
+// via user secrets / env, never committed). Without it, nothing is registered.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["ApplicationInsights:ConnectionString"])
+    || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
+{
+    builder.Services.AddApplicationInsightsTelemetry();
+}
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
