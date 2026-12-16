@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
+import { CourseQr } from '../course-qr/course-qr';
 import { Course } from '../../../core/models/course.model';
 import { LookupItem } from '../../../core/models/lookup.model';
 import { CourseService } from '../../../core/services/course.service';
@@ -10,7 +11,7 @@ import { LookupService } from '../../../core/services/lookup.service';
 
 @Component({
   selector: 'app-course-detail',
-  imports: [DecimalPipe, RouterLink, ButtonModule],
+  imports: [DecimalPipe, RouterLink, ButtonModule, CourseQr],
   templateUrl: './course-detail.html',
   styleUrl: './course-detail.scss',
 })

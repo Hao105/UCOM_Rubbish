@@ -1,0 +1,7 @@
+<div class="qr">
+  <div class="qr-title">{{ courseId() }}</div>
+  @if (dataUrl(); as src) {
+    <img [src]="src" [alt]="'QR code for ' + courseId()" width="180" height="180" />
+  }
+  <p-button label="下載 QR" icon="pi pi-download" severity="secondary" [disabled]="!dataUrl()" (onClick)="download()" />
+</div>
