@@ -1,0 +1,38 @@
+<div class="page-header">
+  <h1>選單授權 Menu authorization</h1>
+  <span class="subtitle">為每個角色勾選可看到的選單項目</span>
+  <div class="actions">
+    <p-button label="儲存" icon="pi pi-check" [disabled]="!roleId()" [loading]="saving()" (onClick)="save()" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="field">
+    <label for="role">角色</label>
+    <p-select inputId="role" [options]="roles()" optionLabel="roleName" optionValue="roleId"
+              [ngModel]="roleId()" (ngModelChange)="selectRole($event)"
+              placeholder="選擇角色" appendTo="body" />
+  </div>
+
+  @if (roleId()) {
+    @for (g of groups(); track g.group.pkid) {
+      <fieldset class="group">
+        <legend>{{ g.group.labelZh }} {{ g.group.labelEn }}</legend>
+        @for (leaf of g.leaves; track leaf.pkid) {
+          <div class="leaf">
+            <p-checkbox [binary]="true" [inputId]="'leaf-' + leaf.pkid"
+                        [ngModel]="isChecked(leaf.pkid)" (ngModelChange)="toggle(leaf.pkid, $event)" />
+            <label [for]="'leaf-' + leaf.pkid">
+              {{ leaf.labelZh }} {{ leaf.labelEn }} <code>{{ leaf.route }}</code>
+              @if (!leaf.isActive) {
+                <span class="muted">（停用）</span>
+              }
+            </label>
+          </div>
+        }
+      </fieldset>
+    }
+  } @else {
+    <p class="muted">請先選擇角色。</p>
+  }
+</div>
