@@ -1,21 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from './core/auth/auth.service';
-
-export interface NavItem {
-  label: string;
-  icon: string;
-  route: string;
-}
-
-export interface NavGroup {
-  label: string;
-  icon: string;
-  /** Show the group only to users holding one of these roles. Omit for everyone. */
-  roles?: string[];
-  items: NavItem[];
-}
+import { MenuNode } from './core/models/menu.model';
+import { MenuService } from './core/services/menu.service';
 
 @Component({
   selector: 'app-root',
@@ -26,49 +14,43 @@ export interface NavGroup {
 export class App {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly menuService = inject(MenuService);
 
   protected readonly appName = 'CMS';
   protected readonly collapsed = signal(false);
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   protected readonly userName = computed(() => this.auth.profile()?.userName ?? '');
 
-  /** Sidebar nav groups: add new features under the appropriate group. */
-  protected readonly navGroups: NavGroup[] = [
-    {
-      label: '系統管理 Admin',
-      icon: 'pi pi-shield',
-      roles: ['Admin'],
-      items: [
-        { label: '角色 AppRole', icon: 'pi pi-id-card', route: '/app-roles' },
-        { label: '上架狀態 PublishStatus', icon: 'pi pi-flag', route: '/publish-statuses' }, { label: '使用者 AppUser', icon: 'pi pi-users', route: '/app-users' },
-      ],
-    },
-    {
-      label: '課程管理 Course',
-      icon: 'pi pi-book',
-      items: [{ label: '原廠 Partner', icon: 'pi pi-building', route: '/partners' }, { label: '課程群組 CourseGroup', icon: 'pi pi-th-large', route: '/course-groups' }, { label: '課程 Course', icon: 'pi pi-graduation-cap', route: '/courses' }],
-    },
-    {
-      label: '首頁 Home',
-      icon: 'pi pi-home',
-      items: [{ label: '上稿作業 FeaturedPromoItem', icon: 'pi pi-megaphone', route: '/featured-promo-items' }],
-    },
-  ];
+  /** Sidebar tree for the signed-in user, loaded from GET /api/menu/me. Empty while signed out. */
+  protected readonly menu = signal<MenuNode[]>([]);
 
-  protected readonly visibleNavGroups = computed(() => {
-    const roles = this.auth.roles();
-    return this.navGroups.filter((g) => !g.roles || g.roles.some((r) => roles.includes(r)));
+  /** Groups the user has collapsed. Groups are open by default. */
+  protected readonly closedGroups = signal<Set<number>>(new Set());
+
+  private readonly menuLoader = effect(() => {
+    if (this.isAuthenticated()) {
+      this.menuService.me().subscribe((tree) => this.menu.set(tree));
+    } else {
+      this.menu.set([]);
+    }
   });
 
-  protected readonly openGroups = signal<Set<string>>(new Set(this.navGroups.map((g) => g.label)));
+  /** Display form used throughout the menu: 中文 English. */
+  protected nodeLabel(node: MenuNode): string {
+    return `${node.labelZh} ${node.labelEn}`;
+  }
 
-  protected toggleGroup(label: string): void {
-    this.openGroups.update((s) => {
+  protected isOpen(group: MenuNode): boolean {
+    return !this.closedGroups().has(group.pkid);
+  }
+
+  protected toggleGroup(group: MenuNode): void {
+    this.closedGroups.update((s) => {
       const next = new Set(s);
-      if (next.has(label)) {
-        next.delete(label);
+      if (next.has(group.pkid)) {
+        next.delete(group.pkid);
       } else {
-        next.add(label);
+        next.add(group.pkid);
       }
       return next;
     });
