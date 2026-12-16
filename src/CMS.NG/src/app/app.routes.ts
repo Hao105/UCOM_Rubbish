@@ -166,6 +166,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/menu-items/menu-item-form/menu-item-form').then((m) => m.MenuItemForm),
       },
+      {
+        path: 'menu-authorization',
+        loadComponent: () =>
+          import('./features/menu-authorization/menu-authorization/menu-authorization').then((m) => m.MenuAuthorizationPage),
+      },
       { path: '**', redirectTo: 'app-roles' },
     ],
   },

@@ -25,6 +25,9 @@ export class App {
   /** Sidebar tree for the signed-in user, loaded from GET /api/menu/me. Empty while signed out. */
   protected readonly menu = signal<MenuNode[]>([]);
 
+  /** Where the sidebar load stands, so an empty menu is shown only after the reply, not while loading. */
+  protected readonly menuStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+
   /** Groups the user has collapsed. Groups are open by default. */
   protected readonly closedGroups = signal<Set<number>>(new Set());
 
@@ -35,12 +38,20 @@ export class App {
     this.menuRequest?.unsubscribe();
     this.menuRequest = undefined;
     if (this.isAuthenticated()) {
+      this.menuStatus.set('loading');
       this.menuRequest = this.menuService.me().subscribe({
-        next: (tree) => this.menu.set(tree),
-        error: () => this.menu.set([]),
+        next: (tree) => {
+          this.menu.set(tree);
+          this.menuStatus.set('ready');
+        },
+        error: () => {
+          this.menu.set([]);
+          this.menuStatus.set('error');
+        },
       });
     } else {
       this.menu.set([]);
+      this.menuStatus.set('idle');
     }
   });
 

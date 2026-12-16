@@ -95,6 +95,39 @@ describe('App', () => {
     expect(el.querySelectorAll('a.nav-item').length).toBe(0);
   });
 
+  it('shows an empty-state notice instead of a blank sidebar when the user has no visible items', () => {
+    const el = create(['User'], []);
+    expect(el.querySelector('.empty-menu')?.textContent).toContain('目前沒有可用的選單');
+  });
+
+  it('shows an error notice when the menu API fails, and the shell still renders', () => {
+    signIn(['User']);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiUrl}/menu/me`)
+      .flush('boom', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.empty-menu')?.textContent).toContain('無法載入選單');
+    expect(el.querySelector('.sidebar')).toBeTruthy();
+  });
+
+  it('shows no empty-state notice while the menu is still loading', () => {
+    signIn(['User']);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.empty-menu')).toBeNull();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/menu/me`).flush([]);
+  });
+
+  it('labels groups and items as 中文 English', () => {
+    const el = create(['Admin'], adminMenu);
+    expect(adminGroup(el)?.textContent).toContain('系統管理 Admin');
+    const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
+    expect(link.textContent).toContain('角色 AppRole');
+  });
+
   it('shows the signed-in UserName in the app shell', () => {
     const el = create(['User'], userMenu);
     expect(el.querySelector('.topbar')?.textContent).toContain('Alice');
