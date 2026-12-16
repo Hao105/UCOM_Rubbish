@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CMS.API.Models;
 using CMS.API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -6,15 +7,30 @@ using Microsoft.AspNetCore.Mvc;
 namespace CMS.API.Controllers;
 
 [ApiController]
-[AllowAnonymous] // opts out of the global fallback policy
 [Route("api/Auth")]
 public class AuthController(IAuthService auth) : ControllerBase
 {
     [HttpPost("login")]
+    [AllowAnonymous] // opts out of the global fallback policy; profile actions below stay protected
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
     {
         var result = await auth.LoginAsync(request);
         // Generic message: do not reveal which check failed.
         return result is null ? Unauthorized(new { message = "invalid credentials" }) : Ok(result);
+    }
+
+    /// <summary>Changes the signed-in user's UserName. The target row is the JWT's userId, never the body.</summary>
+    [HttpPut("profile")]
+    public async Task<ActionResult<ProfileResponse>> UpdateProfile([FromBody] ProfileUpdateRequest request)
+    {
+        var userId = User.FindFirstValue(AuthClaims.UserId);
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        var userName = request.UserName.Trim();
+        if (userName.Length == 0) return BadRequest(new { message = "UserName is required." });
+
+        return await auth.UpdateUserNameAsync(userId, userName)
+            ? Ok(new ProfileResponse { UserId = userId, UserName = userName })
+            : NotFound();
     }
 }

@@ -9,4 +9,6 @@ public interface IAuthRepository
     Task<IEnumerable<string>> GetRoleIdsAsync(string userId);
     /// <summary>SysConfig.configValue for configKey = 'appConfig' (raw JSON); null when absent.</summary>
     Task<string?> GetAppConfigJsonAsync();
+    /// <returns>false when no active user has the given UserId.</returns>
+    Task<bool> UpdateUserNameAsync(string userId, string userName);
 }

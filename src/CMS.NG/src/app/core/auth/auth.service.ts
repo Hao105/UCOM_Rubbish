@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '@env/environment';
-import { AuthProfile } from './auth.model';
+import { AuthProfile, ProfileResponse } from './auth.model';
 import { isExpired, rolesOf } from './token.utils';
 
 export const AUTH_STORAGE_KEY = 'cms.auth.profile';
@@ -25,6 +25,16 @@ export class AuthService {
     return this.http
       .post<AuthProfile>(`${this.baseUrl}/login`, { userId, password })
       .pipe(tap((profile) => this.save(profile)));
+  }
+
+  /** Changes the signed-in user's UserName; the shell and session storage follow the saved value. */
+  updateProfile(userName: string): Observable<ProfileResponse> {
+    return this.http.put<ProfileResponse>(`${this.baseUrl}/profile`, { userName }).pipe(
+      tap((saved) => {
+        const current = this.profile();
+        if (current) this.save({ ...current, userName: saved.userName });
+      }),
+    );
   }
 
   /** Clears the stored profile (logout, 401, expired token). */

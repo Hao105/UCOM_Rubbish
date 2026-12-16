@@ -37,6 +37,7 @@
     <main class="content">
       <header class="topbar">
         <span class="signed-in"><i class="pi pi-user"></i> {{ userName() }}</span>
+        <a class="profile-link" routerLink="/profile" routerLinkActive="active"><i class="pi pi-id-card"></i> My Profile</a>
         <button type="button" class="logout-btn" (click)="logout()">
           <i class="pi pi-sign-out"></i> 登出 Logout
         </button>

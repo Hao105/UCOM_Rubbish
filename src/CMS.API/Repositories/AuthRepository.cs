@@ -29,4 +29,13 @@ public class AuthRepository(IDbConnectionFactory db) : IAuthRepository
         return await conn.ExecuteScalarAsync<string?>(
             "SELECT configValue FROM SysConfig WHERE configKey = 'appConfig'");
     }
+
+    public async Task<bool> UpdateUserNameAsync(string userId, string userName)
+    {
+        using var conn = db.Create();
+        var rows = await conn.ExecuteAsync(
+            "UPDATE AppUser SET UserName = @userName WHERE UserId = @userId AND IsActive = 1",
+            new { userId, userName });
+        return rows > 0;
+    }
 }

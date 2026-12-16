@@ -32,6 +32,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/app-roles/app-role-form/app-role-form').then((m) => m.AppRoleForm),
       },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/auth/profile/profile').then((m) => m.Profile),
+      },
       { path: '**', redirectTo: 'app-roles' },
     ],
   },

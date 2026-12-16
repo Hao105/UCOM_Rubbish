@@ -4,3 +4,9 @@ export interface AuthProfile {
   userName: string;
   accessToken: string;
 }
+
+/** Response of PUT /api/Auth/profile. */
+export interface ProfileResponse {
+  userId: string;
+  userName: string;
+}

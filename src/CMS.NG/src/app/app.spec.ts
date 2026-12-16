@@ -6,7 +6,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { signIn } from './core/auth/auth.test-helpers';
-import { AUTH_STORAGE_KEY } from './core/auth/auth.service';
+import { AUTH_STORAGE_KEY, AuthService } from './core/auth/auth.service';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { environment } from '@env/environment';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -66,5 +68,20 @@ describe('App', () => {
 
     expect(sessionStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('.sidebar')).toBeNull();
+  });
+
+  it('updates the shell header when the UserName is saved on My Profile', () => {
+    signIn(['User'], { userName: 'Alice' });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const auth = TestBed.inject(AuthService);
+    const backend = TestBed.inject(HttpTestingController);
+
+    auth.updateProfile('Alice Smith').subscribe();
+    backend.expectOne(`${environment.apiUrl}/Auth/profile`).flush({ userId: 'alice', userName: 'Alice Smith' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.topbar')?.textContent).toContain('Alice Smith');
+    backend.verify();
   });
 });

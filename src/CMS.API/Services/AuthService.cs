@@ -19,11 +19,16 @@ public interface IAuthService
 {
     /// <returns>null when credentials are invalid (unknown / inactive user or wrong password).</returns>
     Task<LoginResponse?> LoginAsync(LoginRequest request);
+    /// <returns>false when no active user has the given UserId.</returns>
+    Task<bool> UpdateUserNameAsync(string userId, string userName);
 }
 
 public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : IAuthService
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(24);
+
+    public Task<bool> UpdateUserNameAsync(string userId, string userName) =>
+        repo.UpdateUserNameAsync(userId, userName);
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
