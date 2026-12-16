@@ -1,6 +1,6 @@
 <div class="page-header">
   <h1>課程 Course</h1>
-  <span class="subtitle">課程主檔</span>
+  <span class="subtitle">課程主檔（雙擊可原地編輯）</span>
   <div class="actions">
     <p-button label="搜尋條件" icon="pi pi-filter" severity="secondary"
               [badge]="activeFilterCount() ? '' + activeFilterCount() : undefined" (onClick)="drawerVisible.set(true)" />
@@ -31,20 +31,98 @@
     </ng-template>
     <ng-template #body let-item>
       <tr>
-        <td>{{ item.pkid }}</td>
-        <td>{{ item.displayOrder }}</td>
-        <td>{{ item.courseId }}</td>
-        <td>{{ item.prodCourseId }}</td>
-        <td>{{ item.title }}</td>
-        <td>{{ item.partnerName }}</td>
-        <td>{{ item.courseGroupDescription }}</td>
-        <td>{{ item.publishStatusDescription }}</td>
-        <td>{{ item.scheduleOn }}</td>
-        <td>{{ item.scheduleOff }}</td>
-        <td class="right">{{ item.hour }}</td>
-        <td class="right">{{ item.listPrice | number: '1.0-0' }}</td>
-        <td class="right">{{ item.learningCredit | number: '1.1-1' }}</td>
-        <td class="center"><i [class]="item.canRepeat ? 'pi pi-check' : 'pi pi-times'"></i></td>
+        <td data-field="pkid">{{ item.pkid }}</td>
+
+        <td data-field="displayOrder" (dblclick)="startEdit(item, 'displayOrder')">
+          @if (isEditing(item, 'displayOrder')) {
+            <span (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()">
+              <p-inputnumber [(ngModel)]="draft" [useGrouping]="false" (onBlur)="commit(item)" />
+            </span>
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.displayOrder }} }
+        </td>
+
+        <td data-field="courseId" (dblclick)="startEdit(item, 'courseId')">
+          @if (isEditing(item, 'courseId')) {
+            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.courseId }} }
+        </td>
+
+        <td data-field="prodCourseId" (dblclick)="startEdit(item, 'prodCourseId')">
+          @if (isEditing(item, 'prodCourseId')) {
+            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.prodCourseId }} }
+        </td>
+
+        <td data-field="title" (dblclick)="startEdit(item, 'title')">
+          @if (isEditing(item, 'title')) {
+            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.title }} }
+        </td>
+
+        <td data-field="partnerName">{{ item.partnerName }}</td>
+        <td data-field="courseGroupDescription">{{ item.courseGroupDescription }}</td>
+
+        <td data-field="publishStatusPkid" (dblclick)="startEdit(item, 'publishStatusPkid')">
+          @if (isEditing(item, 'publishStatusPkid')) {
+            <p-select [(ngModel)]="draft" [options]="publishStatuses" optionLabel="label" optionValue="pkid"
+                      appendTo="body" (onChange)="draft = $event.value; commit(item)" (onHide)="commit(item)" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.publishStatusDescription }} }
+        </td>
+
+        <td data-field="scheduleOn" (dblclick)="startEdit(item, 'scheduleOn')">
+          @if (isEditing(item, 'scheduleOn')) {
+            <p-datepicker [(ngModel)]="draft" dateFormat="yy-mm-dd" appendTo="body" (onSelect)="commit(item)" (onBlur)="commit(item)" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.scheduleOn }} }
+        </td>
+
+        <td data-field="scheduleOff" (dblclick)="startEdit(item, 'scheduleOff')">
+          @if (isEditing(item, 'scheduleOff')) {
+            <p-datepicker [(ngModel)]="draft" dateFormat="yy-mm-dd" appendTo="body" (onSelect)="commit(item)" (onBlur)="commit(item)" />
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.scheduleOff }} }
+        </td>
+
+        <td data-field="hour" class="right" (dblclick)="startEdit(item, 'hour')">
+          @if (isEditing(item, 'hour')) {
+            <span (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()">
+              <p-inputnumber [(ngModel)]="draft" [useGrouping]="false" [min]="0" (onBlur)="commit(item)" />
+            </span>
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.hour }} }
+        </td>
+
+        <td data-field="listPrice" class="right" (dblclick)="startEdit(item, 'listPrice')">
+          @if (isEditing(item, 'listPrice')) {
+            <span (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()">
+              <p-inputnumber [(ngModel)]="draft" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="0" (onBlur)="commit(item)" />
+            </span>
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.listPrice | number: '1.0-0' }} }
+        </td>
+
+        <td data-field="learningCredit" class="right" (dblclick)="startEdit(item, 'learningCredit')">
+          @if (isEditing(item, 'learningCredit')) {
+            <span (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()">
+              <p-inputnumber [(ngModel)]="draft" [min]="0" [minFractionDigits]="1" [maxFractionDigits]="1" (onBlur)="commit(item)" />
+            </span>
+            @if (editError) { <small class="error">{{ editError }}</small> }
+          } @else { {{ item.learningCredit | number: '1.1-1' }} }
+        </td>
+
+        <td data-field="canRepeat" class="center" (dblclick)="startEdit(item, 'canRepeat')">
+          @if (isEditing(item, 'canRepeat')) {
+            <p-checkbox [(ngModel)]="draft" [binary]="true" (onChange)="draft = $event.checked; commit(item)" />
+          } @else {
+            <i [class]="item.canRepeat ? 'pi pi-check' : 'pi pi-times'"></i>
+          }
+        </td>
+
         <td class="center actions-cell">
           <p-button icon="pi pi-eye" [text]="true" severity="secondary" pTooltip="檢視"
                     [routerLink]="['/courses', item.pkid]" [attr.aria-label]="'檢視 ' + item.title" />

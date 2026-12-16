@@ -12,6 +12,10 @@
   <div class="card"><p>查無此資料</p></div>
 } @else if (item(); as c) {
   <div class="card">
+    <div class="basic-header">
+      <h2>基本資料</h2>
+      <app-course-qr [pkid]="c.pkid" [courseId]="c.courseId" />
+    </div>
     <dl class="detail">
       <dt>主代碼</dt><dd>{{ c.pkid }}</dd>
       <dt>顯示順序</dt><dd>{{ c.displayOrder }}</dd>
