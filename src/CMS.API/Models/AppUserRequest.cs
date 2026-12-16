@@ -2,11 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>Write DTO for AppUser. PasswordHash is set by the backend and is not accepted here.</summary>
+/// <summary>
+/// Write DTO for AppUser. No password field: on create the server sets SHA256(defaultPassword);
+/// on update PasswordHash is never touched (use POST api/Auth/reset-password to reset it).
+/// </summary>
 public class AppUserRequest
 {
-    public int Pkid { get; set; }
-
     [Required, StringLength(200)]
     public string UserId { get; set; } = "";
 
@@ -14,7 +15,4 @@ public class AppUserRequest
     public string UserName { get; set; } = "";
 
     public bool IsActive { get; set; } = true;
-
-    /// <summary>n-n AppUserRole, carried as the role keys (AppUserRole.RoleId).</summary>
-    public List<string> RoleIds { get; set; } = [];
 }

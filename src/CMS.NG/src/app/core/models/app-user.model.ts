@@ -1,36 +1,24 @@
-export interface RoleLookup {
-  pkid: number;
-  roleId: string;
-  roleName: string;
-}
-
-/** Response model (GET). The password hash is backend-only and never part of these models. */
+/**
+ * AppUser (使用者). The password is NEVER part of these models: the server stores SHA256(defaultPassword)
+ * on create, and resets are done by POST api/Auth/reset-password. Dates are ISO strings.
+ */
 export interface AppUser {
   pkid: number;
   userId: string;
   userName: string;
   isActive: boolean;
-  /** UTC without a timezone suffix; null while the user still has the default password. */
   passwordUpdatedTime: string | null;
-  roleCount: number;
-  /** Populated on GET by pkid. */
-  roles: RoleLookup[];
 }
 
-/** Write DTO (POST / PUT). */
+/** Write DTO. On update userId identifies the row and is not changed. */
 export interface AppUserRequest {
-  pkid: number;
   userId: string;
   userName: string;
   isActive: boolean;
-  roleIds: string[];
 }
 
-/** Search DTO (POST /query). Dates are 'yyyy-MM-dd'. */
+/** Search DTO. Null = no filter. Unchecked checkbox is sent as null, never false. */
 export interface AppUserQuery {
   keyword?: string | null;
   isActive?: boolean | null;
-  roleId?: string | null;
-  passwordUpdatedFrom?: string | null;
-  passwordUpdatedTo?: string | null;
 }

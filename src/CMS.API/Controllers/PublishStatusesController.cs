@@ -1,6 +1,7 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Controllers;
 
@@ -16,18 +17,17 @@ public class PublishStatusesController(IPublishStatusRepository repo) : Controll
     public async Task<ActionResult<IEnumerable<PublishStatus>>> Query([FromBody] PublishStatusQuery query) =>
         Ok(await repo.QueryAsync(query));
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<PublishStatus>> Get(byte id)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<PublishStatus>> Get(int id)
     {
-        var status = await repo.GetByIdAsync(id);
-        return status is null ? NotFound() : Ok(status);
+        var item = await repo.GetByIdAsync(id);
+        return item is null ? NotFound() : Ok(item);
     }
 
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] PublishStatusRequest request)
     {
-        // pkid is not IDENTITY: the caller supplies it, so reject duplicates explicitly.
-        if (await repo.ExistsAsync(request.Pkid))
+        if (await repo.PkidExistsAsync(request.Pkid))
             return Conflict(new { message = $"主代碼 {request.Pkid} 已存在" });
 
         await repo.CreateAsync(request);
@@ -38,14 +38,16 @@ public class PublishStatusesController(IPublishStatusRepository repo) : Controll
     public async Task<ActionResult> Update([FromBody] PublishStatusRequest request) =>
         await repo.UpdateAsync(request) ? NoContent() : NotFound();
 
-    [HttpDelete("{id}")]
-    public async Task<ActionResult> Delete(byte id)
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult> Delete(int id)
     {
-        return await repo.DeleteAsync(id) switch
+        try
         {
-            PublishStatusDeleteResult.Deleted => NoContent(),
-            PublishStatusDeleteResult.InUse => Conflict(new { message = "此發布狀態已被課程或促銷活動使用，無法刪除" }),
-            _ => NotFound(),
-        };
+            return await repo.DeleteAsync(id) ? NoContent() : NotFound();
+        }
+        catch (SqlException ex) when (ex.Number == 547) // FK: still referenced (e.g. by Course)
+        {
+            return Conflict(new { message = "此上架狀態仍被課程參照，無法刪除" });
+        }
     }
 }

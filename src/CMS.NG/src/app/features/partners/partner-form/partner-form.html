@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <div class="page-header">
-    <h1>{{ isEdit ? '編輯合作廠商' : '新增合作廠商' }}</h1>
+    <h1>{{ isEdit ? '編輯原廠' : '新增原廠' }}</h1>
     <div class="actions">
       <p-button type="button" label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
       <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
@@ -8,62 +8,33 @@
   </div>
 
   <div class="card">
-    <h2>合作廠商資料</h2>
-
-    @if (isEdit) {
-      <div class="field">
-        <label for="pkid">主代碼</label>
-        <input pInputText id="pkid" [value]="pkid() ?? ''" disabled />
-      </div>
-    }
-
     <div class="field">
-      <label for="name">廠商名稱 <span class="required">*</span></label>
-      <input pInputText id="name" formControlName="name" placeholder="請輸入廠商名稱" />
-      @if (isInvalid('name')) {
-        <small class="error">請輸入廠商名稱（最多 50 字）</small>
-      }
+      <label for="name">名稱 <span class="required">*</span></label>
+      <input pInputText id="name" formControlName="name" />
+      @if (isInvalid('name')) { <small class="error">請輸入名稱（最多 50 字）</small> }
     </div>
-
     <div class="field">
-      <label for="appKey">應用代碼 <span class="required">*</span></label>
+      <label for="appKey">AppKey <span class="required">*</span></label>
       <input pInputText id="appKey" formControlName="appKey" />
-      @if (isInvalid('appKey')) {
-        <small class="error">請輸入應用代碼（最多 10 字）</small>
-      }
+      @if (isInvalid('appKey')) { <small class="error">請輸入 AppKey（最多 10 字）</small> }
     </div>
-
     <div class="field">
-      <label for="nameOnPartnerMenu">選單顯示名稱 <span class="required">*</span></label>
+      <label for="nameOnPartnerMenu">選單名稱 <span class="required">*</span></label>
       <input pInputText id="nameOnPartnerMenu" formControlName="nameOnPartnerMenu" />
-      @if (isInvalid('nameOnPartnerMenu')) {
-        <small class="error">請輸入選單顯示名稱（最多 200 字）</small>
-      }
+      @if (isInvalid('nameOnPartnerMenu')) { <small class="error">請輸入選單名稱（最多 200 字）</small> }
     </div>
-
     <div class="field">
-      <label for="nameOnCourseDetailPage">課程頁顯示名稱 <span class="required">*</span></label>
+      <label for="nameOnCourseDetailPage">課程頁名稱 <span class="required">*</span></label>
       <input pInputText id="nameOnCourseDetailPage" formControlName="nameOnCourseDetailPage" />
-      @if (isInvalid('nameOnCourseDetailPage')) {
-        <small class="error">請輸入課程頁顯示名稱（最多 50 字）</small>
-      }
+      @if (isInvalid('nameOnCourseDetailPage')) { <small class="error">請輸入課程頁名稱（最多 50 字）</small> }
     </div>
-
     <div class="field">
       <label for="displayOrder">顯示順序 <span class="required">*</span></label>
-      <p-inputnumber inputId="displayOrder" formControlName="displayOrder" [useGrouping]="false" [min]="0"
-                     styleClass="w-full" />
-      @if (isInvalid('displayOrder')) {
-        <small class="error">請輸入顯示順序（0 以上的整數）</small>
-      }
+      <p-inputnumber inputId="displayOrder" formControlName="displayOrder" [useGrouping]="false" />
     </div>
-
     <div class="field">
-      <label for="imageFilename">圖片檔名</label>
+      <label for="imageFilename">圖檔</label>
       <input pInputText id="imageFilename" formControlName="imageFilename" />
-      @if (isInvalid('imageFilename')) {
-        <small class="error">最多 50 字</small>
-      }
     </div>
   </div>
 </form>

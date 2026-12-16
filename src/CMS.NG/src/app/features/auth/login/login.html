@@ -1,0 +1,19 @@
+<div class="login-page">
+  <form class="login-card" (ngSubmit)="submit()" #form="ngForm">
+    <h1>CMS 登入</h1>
+
+    <label for="userId">帳號 User ID</label>
+    <input pInputText id="userId" name="userId" autocomplete="username" [(ngModel)]="userId" required />
+
+    <label for="password">密碼 Password</label>
+    <input pInputText id="password" name="password" type="password" autocomplete="current-password"
+           [(ngModel)]="password" required />
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <p-button type="submit" label="登入" icon="pi pi-sign-in" [loading]="submitting()"
+              [disabled]="submitting()" styleClass="w-full" />
+  </form>
+</div>

@@ -1,18 +1,21 @@
-.table-card {
-  padding: 8px 0 0;
-}
-
 .center {
-  text-align: center !important;
+  text-align: center;
 }
 
 .actions-cell {
   white-space: nowrap;
 }
 
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
 .drawer-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 16px;
 }

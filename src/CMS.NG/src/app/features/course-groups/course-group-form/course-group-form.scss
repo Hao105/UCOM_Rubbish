@@ -1,7 +1,14 @@
-input[pInputText] {
-  width: 100%;
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
-input:disabled {
-  background: #e2e8f0;
+.required {
+  color: #b91c1c;
+}
+
+.error {
+  color: #b91c1c;
 }

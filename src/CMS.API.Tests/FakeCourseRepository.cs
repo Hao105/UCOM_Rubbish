@@ -3,160 +3,105 @@ using CMS.API.Repositories;
 
 namespace CMS.API.Tests;
 
-/// <summary>In-memory ICourseRepository that mimics the SQL behaviour, so API tests don't need a database.</summary>
+/// <summary>In-memory ICourseRepository for API tests (IDENTITY pkid and n-n JobCategoryPkids handled here).</summary>
 public class FakeCourseRepository : ICourseRepository
 {
-    private readonly List<Course> _rows =
+    private int _next = 3;
+
+    public List<Course> Items { get; } =
     [
         new()
         {
-            Pkid = 1, Title = "C# 入門", OfficialTitle = null, CourseId = "CS101", ProdCourseId = "P-CS101",
-            FriendlyUrl = "csharp-intro", DisplayOrder = 10, PartnerPkid = 1, CourseGroupPkid = 1,
-            PublishStatusPkid = 2, ScheduleOn = new DateOnly(2026, 1, 1), ScheduleOff = new DateOnly(2036, 1, 1),
-            Hour = 12, ListPrice = 5000, LearningCredit = 1.5m, CanRepeat = true,
-            PartnerName = "Alpha", CourseGroupDescription = "程式設計", PublishStatusDescription = "已發布",
-            CertificationPkids = [1], Certifications = [new() { Pkid = 1, Label = "Cert A (Alpha)" }],
-            JobCategoryPkids = [1], JobCategories = [new() { Pkid = 1, Description = "軟體工程師" }],
+            Pkid = 1, Title = "Azure 入門", CourseId = "AZ-900", ProdCourseId = "AZ900", FriendlyUrl = "azure-intro",
+            DisplayOrder = 10, PartnerPkid = 1, PartnerName = "Microsoft", CourseGroupPkid = 1, CourseGroupDescription = "雲端運算",
+            PublishStatusPkid = 1, PublishStatusDescription = "Published",
+            ScheduleOn = new DateOnly(2026, 1, 1), ScheduleOff = new DateOnly(2026, 12, 31),
+            Hour = 8, ListPrice = 1000, LearningCredit = 2.0m, CanRepeat = true, JobCategoryPkids = [1],
         },
         new()
         {
-            Pkid = 2, Title = "資料分析實務", CourseId = "DA201", ProdCourseId = "P-DA201",
-            FriendlyUrl = "data-analysis", DisplayOrder = 5, PartnerPkid = 2, CourseGroupPkid = null,
-            PublishStatusPkid = 1, ScheduleOn = new DateOnly(2026, 3, 1), ScheduleOff = new DateOnly(2036, 3, 1),
-            Hour = 24, ListPrice = 8000, LearningCredit = 2.0m, CanRepeat = false,
-            PartnerName = "Beta", CourseGroupDescription = null, PublishStatusDescription = "草稿",
-        },
-        new()
-        {
-            Pkid = 3, Title = "雲端基礎", CourseId = "CL301", ProdCourseId = "P-CL301",
-            FriendlyUrl = "cloud-basics", DisplayOrder = 10, PartnerPkid = 1, CourseGroupPkid = 3,
-            PublishStatusPkid = 2, ScheduleOn = new DateOnly(2026, 6, 1), ScheduleOff = new DateOnly(2036, 6, 1),
-            Hour = 8, ListPrice = 3000, LearningCredit = 1.0m, CanRepeat = true,
-            PartnerName = "Alpha", CourseGroupDescription = "雲端技術", PublishStatusDescription = "已發布",
+            Pkid = 2, Title = "Kubernetes 實戰", CourseId = "K8S-01", ProdCourseId = "K8S", FriendlyUrl = "k8s",
+            DisplayOrder = 20, PartnerPkid = 2, PartnerName = "Cisco", CourseGroupPkid = null, CourseGroupDescription = null,
+            PublishStatusPkid = 1, PublishStatusDescription = "Published",
+            ScheduleOn = new DateOnly(2026, 3, 1), ScheduleOff = new DateOnly(2026, 6, 30),
+            Hour = 16, ListPrice = 2000, LearningCredit = 4.0m, CanRepeat = false, JobCategoryPkids = [2, 3],
         },
     ];
-    private int _nextPkid = 4;
-
-    /// <summary>pkids that have a child row with no cascade, so deleting them is blocked.</summary>
-    public HashSet<int> InUse { get; } = [2];
-
-    public IReadOnlyList<Course> Rows => _rows;
 
     public Task<IEnumerable<Course>> GetAllAsync() =>
-        Task.FromResult<IEnumerable<Course>>(Sorted(_rows).Select(Clone).ToList());
+        Task.FromResult<IEnumerable<Course>>(Items.OrderBy(i => i.DisplayOrder).ThenBy(i => i.Pkid).ToList());
 
     public Task<IEnumerable<Course>> QueryAsync(CourseQuery q)
     {
-        IEnumerable<Course> rows = _rows;
+        IEnumerable<Course> rows = Items;
         if (!string.IsNullOrWhiteSpace(q.Keyword))
         {
             var k = q.Keyword.Trim();
-            rows = rows.Where(r => Contains(r.Title, k) || Contains(r.OfficialTitle, k) || Contains(r.CourseId, k)
-                || Contains(r.ProdCourseId, k) || Contains(r.FriendlyUrl, k));
+            // SQL LIKE is case-insensitive on the default collation; match that.
+            bool Has(string? text) => text is not null && text.Contains(k, StringComparison.OrdinalIgnoreCase);
+            rows = rows.Where(i => Has(i.Title) || Has(i.OfficialTitle) || Has(i.CourseId) || Has(i.ProdCourseId) || Has(i.FriendlyUrl));
         }
-        if (q.PartnerPkid is { } partner) rows = rows.Where(r => r.PartnerPkid == partner);
-        if (q.CourseGroupPkid is { } group) rows = rows.Where(r => r.CourseGroupPkid == group);
-        if (q.PublishStatusPkid is { } status) rows = rows.Where(r => r.PublishStatusPkid == status);
-        if (q.ScheduleOnFrom is { } onFrom) rows = rows.Where(r => r.ScheduleOn >= onFrom);
-        if (q.ScheduleOnTo is { } onTo) rows = rows.Where(r => r.ScheduleOn <= onTo);
-        if (q.ScheduleOffFrom is { } offFrom) rows = rows.Where(r => r.ScheduleOff >= offFrom);
-        if (q.ScheduleOffTo is { } offTo) rows = rows.Where(r => r.ScheduleOff <= offTo);
-        if (q.CanRepeat is { } repeat) rows = rows.Where(r => r.CanRepeat == repeat);
-
-        return Task.FromResult<IEnumerable<Course>>(Sorted(rows).Select(Clone).ToList());
+        if (q.PartnerPkid is { } partner) rows = rows.Where(i => i.PartnerPkid == partner);
+        if (q.CourseGroupPkid is { } group) rows = rows.Where(i => i.CourseGroupPkid == group);
+        if (q.PublishStatusPkid is { } status) rows = rows.Where(i => i.PublishStatusPkid == status);
+        if (q.JobCategoryPkid is { } job) rows = rows.Where(i => i.JobCategoryPkids.Contains(job));
+        if (q.ScheduleOnFrom is { } onFrom) rows = rows.Where(i => i.ScheduleOn >= onFrom);
+        if (q.ScheduleOnTo is { } onTo) rows = rows.Where(i => i.ScheduleOn <= onTo);
+        if (q.ScheduleOffFrom is { } offFrom) rows = rows.Where(i => i.ScheduleOff >= offFrom);
+        if (q.ScheduleOffTo is { } offTo) rows = rows.Where(i => i.ScheduleOff <= offTo);
+        if (q.CanRepeat is { } canRepeat) rows = rows.Where(i => i.CanRepeat == canRepeat);
+        return Task.FromResult<IEnumerable<Course>>(rows.OrderBy(i => i.DisplayOrder).ThenBy(i => i.Pkid).ToList());
     }
 
-    public Task<Course?> GetByIdAsync(int pkid) =>
-        Task.FromResult(_rows.FirstOrDefault(r => r.Pkid == pkid) is { } row ? Clone(row) : null);
+    public Task<Course?> GetByIdAsync(int pkid) => Task.FromResult(Items.FirstOrDefault(i => i.Pkid == pkid));
 
-    public Task<bool> ExistsAsync(int pkid) =>
-        Task.FromResult(_rows.Any(r => r.Pkid == pkid));
-
-    public Task<int> CreateAsync(CourseRequest request)
+    public Task<int> CreateAsync(CourseRequest r)
     {
-        var pkid = _nextPkid++;
-        _rows.Add(FromRequest(pkid, request));
-        return Task.FromResult(pkid);
+        var c = new Course
+        {
+            Pkid = _next++, Title = r.Title, OfficialTitle = r.OfficialTitle, CourseId = r.CourseId,
+            ProdCourseId = r.ProdCourseId, FriendlyUrl = r.FriendlyUrl, DisplayOrder = r.DisplayOrder,
+            PartnerPkid = r.PartnerPkid, CourseGroupPkid = r.CourseGroupPkid, PublishStatusPkid = r.PublishStatusPkid,
+            ScheduleOn = r.ScheduleOn!.Value, ScheduleOff = r.ScheduleOff!.Value, Hour = r.Hour,
+            ListPrice = r.ListPrice, LearningCredit = r.LearningCredit, Material = r.Material, Objective = r.Objective,
+            Target = r.Target, Prerequisites = r.Prerequisites, Outline = r.Outline,
+            TowardCertOrExam = r.TowardCertOrExam, Note = r.Note, OtherInfo = r.OtherInfo, CanRepeat = r.CanRepeat,
+            JobCategoryPkids = r.JobCategoryPkids.Distinct().ToList(),
+        };
+        Items.Add(c);
+        return Task.FromResult(c.Pkid);
     }
 
-    public Task<bool> UpdateAsync(CourseRequest request)
+    public Task<bool> UpdateAsync(CourseRequest r)
     {
-        var index = _rows.FindIndex(r => r.Pkid == request.Pkid);
-        if (index < 0) return Task.FromResult(false);
-        _rows[index] = FromRequest(request.Pkid, request);
+        var c = Items.FirstOrDefault(i => i.Pkid == r.Pkid);
+        if (c is null) return Task.FromResult(false);
+        c.Title = r.Title;
+        c.OfficialTitle = r.OfficialTitle;
+        c.CourseId = r.CourseId;
+        c.ProdCourseId = r.ProdCourseId;
+        c.FriendlyUrl = r.FriendlyUrl;
+        c.DisplayOrder = r.DisplayOrder;
+        c.PartnerPkid = r.PartnerPkid;
+        c.CourseGroupPkid = r.CourseGroupPkid;
+        c.PublishStatusPkid = r.PublishStatusPkid;
+        c.ScheduleOn = r.ScheduleOn!.Value;
+        c.ScheduleOff = r.ScheduleOff!.Value;
+        c.Hour = r.Hour;
+        c.ListPrice = r.ListPrice;
+        c.LearningCredit = r.LearningCredit;
+        c.Material = r.Material;
+        c.Objective = r.Objective;
+        c.Target = r.Target;
+        c.Prerequisites = r.Prerequisites;
+        c.Outline = r.Outline;
+        c.TowardCertOrExam = r.TowardCertOrExam;
+        c.Note = r.Note;
+        c.OtherInfo = r.OtherInfo;
+        c.CanRepeat = r.CanRepeat;
+        c.JobCategoryPkids = r.JobCategoryPkids.Distinct().ToList();
         return Task.FromResult(true);
     }
 
-    public Task<CourseDeleteResult> DeleteAsync(int pkid)
-    {
-        var row = _rows.FirstOrDefault(r => r.Pkid == pkid);
-        if (row is null) return Task.FromResult(CourseDeleteResult.NotFound);
-        if (InUse.Contains(pkid)) return Task.FromResult(CourseDeleteResult.InUse);
-        _rows.Remove(row);
-        return Task.FromResult(CourseDeleteResult.Deleted);
-    }
-
-    /// <summary>ORDER BY DisplayOrder, pkid DESC.</summary>
-    private static IEnumerable<Course> Sorted(IEnumerable<Course> rows) =>
-        rows.OrderBy(r => r.DisplayOrder).ThenByDescending(r => r.Pkid);
-
-    private static bool Contains(string? haystack, string needle) =>
-        haystack?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false;
-
-    private static Course FromRequest(int pkid, CourseRequest r) => new()
-    {
-        Pkid = pkid,
-        Title = r.Title,
-        OfficialTitle = r.OfficialTitle,
-        CourseId = r.CourseId,
-        ProdCourseId = r.ProdCourseId,
-        FriendlyUrl = r.FriendlyUrl,
-        DisplayOrder = r.DisplayOrder,
-        PartnerPkid = r.PartnerPkid,
-        CourseGroupPkid = r.CourseGroupPkid,
-        PublishStatusPkid = r.PublishStatusPkid,
-        ScheduleOn = r.ScheduleOn,
-        ScheduleOff = r.ScheduleOff,
-        Hour = r.Hour,
-        ListPrice = r.ListPrice,
-        LearningCredit = r.LearningCredit,
-        Material = r.Material,
-        Objective = r.Objective,
-        Target = r.Target,
-        Prerequisites = r.Prerequisites,
-        Outline = r.Outline,
-        TowardCertOrExam = r.TowardCertOrExam,
-        Note = r.Note,
-        OtherInfo = r.OtherInfo,
-        CanRepeat = r.CanRepeat,
-        CertificationPkids = [.. r.CertificationPkids],
-        JobCategoryPkids = [.. r.JobCategoryPkids],
-    };
-
-    private static Course Clone(Course r) => new()
-    {
-        Pkid = r.Pkid,
-        Title = r.Title,
-        OfficialTitle = r.OfficialTitle,
-        CourseId = r.CourseId,
-        ProdCourseId = r.ProdCourseId,
-        FriendlyUrl = r.FriendlyUrl,
-        DisplayOrder = r.DisplayOrder,
-        PartnerPkid = r.PartnerPkid,
-        CourseGroupPkid = r.CourseGroupPkid,
-        PublishStatusPkid = r.PublishStatusPkid,
-        ScheduleOn = r.ScheduleOn,
-        ScheduleOff = r.ScheduleOff,
-        Hour = r.Hour,
-        ListPrice = r.ListPrice,
-        LearningCredit = r.LearningCredit,
-        CanRepeat = r.CanRepeat,
-        PartnerName = r.PartnerName,
-        CourseGroupDescription = r.CourseGroupDescription,
-        PublishStatusDescription = r.PublishStatusDescription,
-        CertificationPkids = [.. r.CertificationPkids],
-        Certifications = [.. r.Certifications],
-        JobCategoryPkids = [.. r.JobCategoryPkids],
-        JobCategories = [.. r.JobCategories],
-    };
+    public Task<bool> DeleteAsync(int pkid) => Task.FromResult(Items.RemoveAll(i => i.Pkid == pkid) > 0);
 }

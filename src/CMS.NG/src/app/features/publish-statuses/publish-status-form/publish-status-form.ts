@@ -1,19 +1,19 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { PublishStatusRequest } from '../../../core/models/publish-status.model';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
 
 @Component({
   selector: 'app-publish-status-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, ToggleSwitchModule],
+  imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputNumberModule, InputTextModule],
   templateUrl: './publish-status-form.html',
   styleUrl: './publish-status-form.scss',
 })
@@ -29,7 +29,7 @@ export class PublishStatusForm implements OnInit {
   readonly saving = signal(false);
 
   readonly form = this.fb.nonNullable.group({
-    pkid: [null as number | null, [Validators.required, Validators.min(0), Validators.max(255)]],
+    pkid: [0, [Validators.required, Validators.min(0), Validators.max(255)]],
     description: ['', [Validators.required, Validators.maxLength(50)]],
     isDraft: [false],
     isPublished: [false],
@@ -41,22 +41,16 @@ export class PublishStatusForm implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.isEdit) return;
-
-    this.service.get(Number(this.id())).subscribe({
-      next: (item) => {
-        this.form.patchValue({
-          pkid: item.pkid,
-          description: item.description,
-          isDraft: item.isDraft,
-          isPublished: item.isPublished,
-          isDiscontinued: item.isDiscontinued,
-        });
-        // pkid is the primary key: read-only when editing.
-        this.form.controls.pkid.disable();
-      },
-      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得資料' }),
-    });
+    if (this.isEdit) {
+      this.service.get(Number(this.id())).subscribe({
+        next: (item) => {
+          this.form.patchValue(item);
+          // pkid identifies the row: read-only when editing.
+          this.form.controls.pkid.disable();
+        },
+        error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得資料' }),
+      });
+    }
   }
 
   isInvalid(name: 'pkid' | 'description'): boolean {
@@ -71,7 +65,7 @@ export class PublishStatusForm implements OnInit {
     }
     const v = this.form.getRawValue();
     const request: PublishStatusRequest = {
-      pkid: v.pkid as number,
+      pkid: v.pkid,
       description: v.description.trim(),
       isDraft: v.isDraft,
       isPublished: v.isPublished,

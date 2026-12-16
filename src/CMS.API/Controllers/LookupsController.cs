@@ -12,35 +12,27 @@ public class LookupsController(ILookupRepository repo) : ControllerBase
     public async Task<ActionResult<IEnumerable<UserLookup>>> AppUsers() =>
         Ok(await repo.GetAppUsersAsync());
 
-    [HttpGet("app-roles")]
-    public async Task<ActionResult<IEnumerable<RoleLookup>>> AppRoles() =>
-        Ok(await repo.GetAppRolesAsync());
-
     [HttpGet("publish-statuses")]
-    public async Task<ActionResult<IEnumerable<PublishStatusLookup>>> PublishStatuses() =>
+    public async Task<ActionResult<IEnumerable<LookupItem>>> PublishStatuses() =>
         Ok(await repo.GetPublishStatusesAsync());
 
     [HttpGet("partners")]
-    public async Task<ActionResult<IEnumerable<PartnerLookup>>> Partners() =>
+    public async Task<ActionResult<IEnumerable<LookupItem>>> Partners() =>
         Ok(await repo.GetPartnersAsync());
 
     [HttpGet("course-groups")]
-    public async Task<ActionResult<IEnumerable<CourseGroupLookup>>> CourseGroups() =>
+    public async Task<ActionResult<IEnumerable<LookupItem>>> CourseGroups() =>
         Ok(await repo.GetCourseGroupsAsync());
+
+    [HttpGet("job-categories")]
+    public async Task<ActionResult<IEnumerable<LookupItem>>> JobCategories() =>
+        Ok(await repo.GetJobCategoriesAsync());
 
     [HttpGet("courses")]
     public async Task<ActionResult<IEnumerable<CourseLookup>>> Courses() =>
         Ok(await repo.GetCoursesAsync());
 
-    [HttpGet("certifications")]
-    public async Task<ActionResult<IEnumerable<CertificationLookup>>> Certifications() =>
-        Ok(await repo.GetCertificationsAsync());
-
     [HttpGet("training-centers")]
     public async Task<ActionResult<IEnumerable<TrainingCenterLookup>>> TrainingCenters() =>
         Ok(await repo.GetTrainingCentersAsync());
-
-    [HttpGet("job-categories")]
-    public async Task<ActionResult<IEnumerable<JobCategoryLookup>>> JobCategories() =>
-        Ok(await repo.GetJobCategoriesAsync());
 }

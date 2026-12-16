@@ -3,13 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import { UserLookup } from '../models/app-role.model';
-import { RoleLookup } from '../models/app-user.model';
-import { PublishStatusLookup } from '../models/publish-status.model';
-import { PartnerLookup } from '../models/partner.model';
-import { TrainingCenterLookup } from '../models/featured-promo-item.model';
-import { CourseGroupLookup } from '../models/course-group.model';
-import { CertificationLookup, JobCategoryLookup } from '../models/course.model';
+import { LookupItem } from '../models/lookup.model';
 import { CourseLookup } from '../models/hot-course.model';
+import { TrainingCenterLookup } from '../models/featured-promo-item.model';
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
@@ -20,33 +16,25 @@ export class LookupService {
     return this.http.get<UserLookup[]>(`${this.baseUrl}/app-users`);
   }
 
-  appRoles(): Observable<RoleLookup[]> {
-    return this.http.get<RoleLookup[]>(`${this.baseUrl}/app-roles`);
+  publishStatuses(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/publish-statuses`);
   }
 
-  publishStatuses(): Observable<PublishStatusLookup[]> {
-    return this.http.get<PublishStatusLookup[]>(`${this.baseUrl}/publish-statuses`);
+  partners(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/partners`);
   }
 
-  partners(): Observable<PartnerLookup[]> {
-    return this.http.get<PartnerLookup[]>(`${this.baseUrl}/partners`);
+  courseGroups(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/course-groups`);
   }
 
-  courseGroups(): Observable<CourseGroupLookup[]> {
-    return this.http.get<CourseGroupLookup[]>(`${this.baseUrl}/course-groups`);
+  jobCategories(): Observable<LookupItem[]> {
+    return this.http.get<LookupItem[]>(`${this.baseUrl}/job-categories`);
   }
 
   /** All courses, label = CourseId + ' ' + Title, ordered by CourseId (~1,100 rows). */
   courses(): Observable<CourseLookup[]> {
     return this.http.get<CourseLookup[]>(`${this.baseUrl}/courses`);
-  }
-
-  certifications(): Observable<CertificationLookup[]> {
-    return this.http.get<CertificationLookup[]>(`${this.baseUrl}/certifications`);
-  }
-
-  jobCategories(): Observable<JobCategoryLookup[]> {
-    return this.http.get<JobCategoryLookup[]>(`${this.baseUrl}/job-categories`);
   }
 
   trainingCenters(): Observable<TrainingCenterLookup[]> {

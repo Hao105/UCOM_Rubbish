@@ -6,14 +6,10 @@ public interface IAppUserRepository
 {
     Task<IEnumerable<AppUser>> GetAllAsync();
     Task<IEnumerable<AppUser>> QueryAsync(AppUserQuery query);
-    Task<AppUser?> GetByIdAsync(int pkid);
-    Task<bool> UserIdExistsAsync(string userId);
-    /// <summary>Creates the user with the hashed default password from SysConfig.</summary>
-    /// <exception cref="Data.DefaultPasswordNotConfiguredException">Nothing is inserted.</exception>
-    Task<int> CreateAsync(AppUserRequest request);
-    /// <summary>Never changes the password.</summary>
-    /// <returns>false when no row with the given pkid exists.</returns>
+    Task<AppUser?> GetByIdAsync(string userId);
+    /// <summary>Inserts with the given hash. Throws SqlException 2627 on a duplicate UserId.</summary>
+    Task CreateAsync(AppUserRequest request, string passwordHash, DateTime passwordUpdatedTime);
+    /// <summary>Updates UserName and IsActive only. PasswordHash is never written here.</summary>
     Task<bool> UpdateAsync(AppUserRequest request);
-    /// <returns>false when no row with the given pkid exists.</returns>
-    Task<bool> DeleteAsync(int pkid);
+    Task<bool> DeleteAsync(string userId);
 }

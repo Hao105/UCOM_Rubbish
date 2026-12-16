@@ -2,10 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>Write DTO for CourseGroup. pkid is IDENTITY: ignored on create, required on update.</summary>
+/// <summary>Write DTO for CourseGroup. Pkid is IDENTITY: ignored on create, identifies the row on update.</summary>
 public class CourseGroupRequest
 {
-    public short Pkid { get; set; }
+    public int Pkid { get; set; }
 
     [Required, StringLength(100)]
     public string Description { get; set; } = "";

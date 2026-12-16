@@ -17,20 +17,20 @@ export class AppUserService {
     return this.http.post<AppUser[]>(`${this.baseUrl}/query`, query);
   }
 
-  get(pkid: number): Observable<AppUser> {
-    return this.http.get<AppUser>(`${this.baseUrl}/${pkid}`);
+  /** UserId is a string key: encode it for the path. */
+  get(userId: string): Observable<AppUser> {
+    return this.http.get<AppUser>(`${this.baseUrl}/${encodeURIComponent(userId)}`);
   }
 
-  create(request: AppUserRequest): Observable<{ pkid: number }> {
-    return this.http.post<{ pkid: number }>(this.baseUrl, request);
+  create(request: AppUserRequest): Observable<{ userId: string }> {
+    return this.http.post<{ userId: string }>(this.baseUrl, request);
   }
 
-  /** pkid is taken from the body. */
   update(request: AppUserRequest): Observable<void> {
     return this.http.put<void>(this.baseUrl, request);
   }
 
-  delete(pkid: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${pkid}`);
+  delete(userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(userId)}`);
   }
 }

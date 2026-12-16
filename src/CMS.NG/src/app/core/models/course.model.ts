@@ -1,14 +1,4 @@
-export interface CertificationLookup {
-  pkid: number;
-  label: string;
-}
-
-export interface JobCategoryLookup {
-  pkid: number;
-  description: string;
-}
-
-/** Response model (GET). Dates are 'yyyy-MM-dd'. */
+/** Response model (GET). Dates are ISO 'yyyy-MM-dd' strings. */
 export interface Course {
   pkid: number;
   title: string;
@@ -18,8 +8,11 @@ export interface Course {
   friendlyUrl: string;
   displayOrder: number;
   partnerPkid: number;
+  partnerName: string;
   courseGroupPkid: number | null;
+  courseGroupDescription: string | null;
   publishStatusPkid: number;
+  publishStatusDescription: string;
   scheduleOn: string;
   scheduleOff: string;
   hour: number;
@@ -34,20 +27,11 @@ export interface Course {
   note: string | null;
   otherInfo: string | null;
   canRepeat: boolean;
-
-  /** Read-only labels from JOIN. */
-  partnerName: string;
-  courseGroupDescription: string | null;
-  publishStatusDescription: string;
-
-  /** n-n, populated on GET by pkid. */
-  certificationPkids: number[];
-  certifications: CertificationLookup[];
+  /** n-n CourseJobCategories; present on GET {id} only. */
   jobCategoryPkids: number[];
-  jobCategories: JobCategoryLookup[];
 }
 
-/** Write DTO (POST / PUT). */
+/** Write DTO (POST / PUT). pkid is ignored on create. */
 export interface CourseRequest {
   pkid: number;
   title: string;
@@ -73,16 +57,16 @@ export interface CourseRequest {
   note: string | null;
   otherInfo: string | null;
   canRepeat: boolean;
-  certificationPkids: number[];
   jobCategoryPkids: number[];
 }
 
-/** Search DTO (POST /query). Dates are 'yyyy-MM-dd'; null = no filter. */
+/** Search DTO. Null = no filter. Unchecked checkbox is sent as null, never false. */
 export interface CourseQuery {
   keyword?: string | null;
   partnerPkid?: number | null;
   courseGroupPkid?: number | null;
   publishStatusPkid?: number | null;
+  jobCategoryPkid?: number | null;
   scheduleOnFrom?: string | null;
   scheduleOnTo?: string | null;
   scheduleOffFrom?: string | null;

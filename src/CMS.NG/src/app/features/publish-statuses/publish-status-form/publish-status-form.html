@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <div class="page-header">
-    <h1>{{ isEdit ? '編輯發布狀態' : '新增發布狀態' }}</h1>
+    <h1>{{ isEdit ? '編輯上架狀態' : '新增上架狀態' }}</h1>
     <div class="actions">
       <p-button type="button" label="取消" icon="pi pi-times" severity="secondary" (onClick)="cancel()" />
       <p-button type="submit" label="儲存" icon="pi pi-check" [loading]="saving()" />
@@ -8,38 +8,33 @@
   </div>
 
   <div class="card">
-    <h2>發布狀態資料</h2>
-
     <div class="field">
       <label for="pkid">主代碼 <span class="required">*</span></label>
-      <p-inputnumber inputId="pkid" formControlName="pkid" [useGrouping]="false" [min]="0" [max]="255"
-                     styleClass="w-full" />
+      <p-inputnumber inputId="pkid" formControlName="pkid" [useGrouping]="false" [min]="0" [max]="255" />
       @if (isInvalid('pkid')) {
-        <small class="error">請輸入 0–255 的主代碼</small>
+        <small class="error">請輸入 0 到 255 之間的主代碼</small>
       }
     </div>
 
     <div class="field">
-      <label for="description">說明 <span class="required">*</span></label>
-      <input pInputText id="description" formControlName="description" placeholder="請輸入說明" />
+      <label for="description">上架狀態 <span class="required">*</span></label>
+      <input pInputText id="description" formControlName="description" />
       @if (isInvalid('description')) {
-        <small class="error">請輸入說明（最多 50 字）</small>
+        <small class="error">請輸入上架狀態（最多 50 字）</small>
       }
     </div>
 
     <div class="field">
+      <p-checkbox formControlName="isDraft" [binary]="true" inputId="isDraft" />
       <label for="isDraft">草稿</label>
-      <p-toggleswitch inputId="isDraft" formControlName="isDraft" />
     </div>
-
     <div class="field">
-      <label for="isPublished">已發布</label>
-      <p-toggleswitch inputId="isPublished" formControlName="isPublished" />
+      <p-checkbox formControlName="isPublished" [binary]="true" inputId="isPublished" />
+      <label for="isPublished">已上架</label>
     </div>
-
     <div class="field">
-      <label for="isDiscontinued">已停止</label>
-      <p-toggleswitch inputId="isDiscontinued" formControlName="isDiscontinued" />
+      <p-checkbox formControlName="isDiscontinued" [binary]="true" inputId="isDiscontinued" />
+      <label for="isDiscontinued">停售</label>
     </div>
   </div>
 </form>

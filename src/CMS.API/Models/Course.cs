@@ -1,6 +1,9 @@
 namespace CMS.API.Models;
 
-/// <summary>Response model for Course (課程).</summary>
+/// <summary>
+/// Response model for Course (課程). FK columns are returned as pkid + display name (JOIN);
+/// n-n JobCategories are returned as pkids on the detail endpoint only.
+/// </summary>
 public class Course
 {
     public int Pkid { get; set; }
@@ -10,12 +13,17 @@ public class Course
     public string ProdCourseId { get; set; } = "";
     public string FriendlyUrl { get; set; } = "";
     public int DisplayOrder { get; set; }
-    public short PartnerPkid { get; set; }
-    public short? CourseGroupPkid { get; set; }
-    public byte PublishStatusPkid { get; set; }
+
+    public int PartnerPkid { get; set; }
+    public string PartnerName { get; set; } = "";
+    public int? CourseGroupPkid { get; set; }
+    public string? CourseGroupDescription { get; set; }
+    public int PublishStatusPkid { get; set; }
+    public string PublishStatusDescription { get; set; } = "";
+
     public DateOnly ScheduleOn { get; set; }
     public DateOnly ScheduleOff { get; set; }
-    public short Hour { get; set; }
+    public int Hour { get; set; }
     public decimal ListPrice { get; set; }
     public decimal LearningCredit { get; set; }
     public string? Material { get; set; }
@@ -28,28 +36,6 @@ public class Course
     public string? OtherInfo { get; set; }
     public bool CanRepeat { get; set; }
 
-    /// <summary>Read-only labels from JOIN (list + detail).</summary>
-    public string PartnerName { get; set; } = "";
-    public string? CourseGroupDescription { get; set; }
-    public string PublishStatusDescription { get; set; } = "";
-
-    /// <summary>n-n, populated on GET by pkid.</summary>
-    public List<int> CertificationPkids { get; set; } = [];
-    public List<CertificationLookup> Certifications { get; set; } = [];
-    public List<short> JobCategoryPkids { get; set; } = [];
-    public List<JobCategoryLookup> JobCategories { get; set; } = [];
-}
-
-/// <summary>Lookup item for Certification (label = Title + partner name).</summary>
-public class CertificationLookup
-{
-    public int Pkid { get; set; }
-    public string Label { get; set; } = "";
-}
-
-/// <summary>Lookup item for JobCategory (職類).</summary>
-public class JobCategoryLookup
-{
-    public short Pkid { get; set; }
-    public string Description { get; set; } = "";
+    /// <summary>n-n CourseJobCategories; filled by GetByIdAsync only.</summary>
+    public List<int> JobCategoryPkids { get; set; } = [];
 }

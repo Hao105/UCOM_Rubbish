@@ -1,23 +1,20 @@
 <div class="page-header">
-  <h1>檢視課程群組</h1>
+  <h1>課程群組 CourseGroup</h1>
   <div class="actions">
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/course-groups" />
-    @if (item(); as r) {
-      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/course-groups', r.pkid, 'edit']" />
+    @if (item(); as item) {
+      <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/course-groups', item.pkid, 'edit']" />
     }
   </div>
 </div>
 
-@if (item(); as r) {
+@if (notFound()) {
+  <div class="card"><p>查無此資料</p></div>
+} @else if (item(); as item) {
   <div class="card">
-    <h2>課程群組資料</h2>
-    <dl class="props">
-      <dt>主代碼</dt>
-      <dd data-field="pkid">{{ r.pkid }}</dd>
-      <dt>群組名稱</dt>
-      <dd data-field="description">{{ r.description }}</dd>
+    <dl class="detail">
+      <dt>主代碼</dt><dd>{{ item.pkid }}</dd>
+      <dt>描述</dt><dd>{{ item.description }}</dd>
     </dl>
   </div>
-} @else if (notFound()) {
-  <div class="card muted">找不到主代碼 {{ id() }} 的課程群組。</div>
 }

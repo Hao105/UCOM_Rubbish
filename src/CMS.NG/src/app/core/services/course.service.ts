@@ -25,7 +25,6 @@ export class CourseService {
     return this.http.post<{ pkid: number }>(this.baseUrl, request);
   }
 
-  /** pkid is taken from the body. */
   update(request: CourseRequest): Observable<void> {
     return this.http.put<void>(this.baseUrl, request);
   }

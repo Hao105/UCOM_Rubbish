@@ -1,6 +1,7 @@
 using CMS.API.Models;
 using CMS.API.Repositories;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Controllers;
 
@@ -16,11 +17,11 @@ public class CourseGroupsController(ICourseGroupRepository repo) : ControllerBas
     public async Task<ActionResult<IEnumerable<CourseGroup>>> Query([FromBody] CourseGroupQuery query) =>
         Ok(await repo.QueryAsync(query));
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<CourseGroup>> Get(short id)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<CourseGroup>> Get(int id)
     {
-        var group = await repo.GetByIdAsync(id);
-        return group is null ? NotFound() : Ok(group);
+        var item = await repo.GetByIdAsync(id);
+        return item is null ? NotFound() : Ok(item);
     }
 
     [HttpPost]
@@ -34,14 +35,16 @@ public class CourseGroupsController(ICourseGroupRepository repo) : ControllerBas
     public async Task<ActionResult> Update([FromBody] CourseGroupRequest request) =>
         await repo.UpdateAsync(request) ? NoContent() : NotFound();
 
-    [HttpDelete("{id}")]
-    public async Task<ActionResult> Delete(short id)
+    [HttpDelete("{id:int}")]
+    public async Task<ActionResult> Delete(int id)
     {
-        return await repo.DeleteAsync(id) switch
+        try
         {
-            CourseGroupDeleteResult.Deleted => NoContent(),
-            CourseGroupDeleteResult.InUse => Conflict(new { message = "此課程群組仍被課程或廠商對應使用，無法刪除" }),
-            _ => NotFound(),
-        };
+            return await repo.DeleteAsync(id) ? NoContent() : NotFound();
+        }
+        catch (SqlException ex) when (ex.Number == 547) // FK: still referenced (Course, PartnerCourseGroup)
+        {
+            return Conflict(new { message = "此課程群組仍被參照，無法刪除" });
+        }
     }
 }

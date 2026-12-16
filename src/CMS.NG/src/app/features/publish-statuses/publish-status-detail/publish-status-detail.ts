@@ -21,7 +21,7 @@ export class PublishStatusDetail implements OnInit {
 
   ngOnInit(): void {
     this.service.get(Number(this.id())).subscribe({
-      next: (r) => this.item.set(r),
+      next: (item) => this.item.set(item),
       error: () => this.notFound.set(true),
     });
   }

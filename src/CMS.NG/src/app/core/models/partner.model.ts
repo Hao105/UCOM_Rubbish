@@ -9,7 +9,7 @@ export interface Partner {
   imageFilename: string | null;
 }
 
-/** Write DTO (POST / PUT). pkid is IDENTITY: ignored on create, required on update. */
+/** Write DTO (POST / PUT). pkid is ignored on create. */
 export interface PartnerRequest {
   pkid: number;
   name: string;
@@ -23,10 +23,4 @@ export interface PartnerRequest {
 /** Search DTO (POST /query). */
 export interface PartnerQuery {
   keyword?: string | null;
-}
-
-/** Slim lookup for FK dropdowns. */
-export interface PartnerLookup {
-  pkid: number;
-  name: string;
 }

@@ -3,62 +3,42 @@ using CMS.API.Repositories;
 
 namespace CMS.API.Tests;
 
-/// <summary>In-memory ICourseGroupRepository that mimics the SQL behaviour, so API tests don't need a database.</summary>
+/// <summary>In-memory ICourseGroupRepository for API tests (IDENTITY pkid assigned here).</summary>
 public class FakeCourseGroupRepository : ICourseGroupRepository
 {
-    private readonly List<CourseGroup> _rows =
+    private int _next = 3;
+    public List<CourseGroup> Items { get; } =
     [
-        new() { Pkid = 1, Description = "程式設計" },
-        new() { Pkid = 2, Description = "資料分析" },
-        new() { Pkid = 3, Description = "雲端技術" },
+        new() { Pkid = 1, Description = "網路安全" },
+        new() { Pkid = 2, Description = "雲端運算" },
     ];
-    private short _nextPkid = 4;
-
-    /// <summary>pkids used by Course (cascade risk) or PartnerCourseGroup; deletes are blocked.</summary>
-    public HashSet<short> InUse { get; } = [2];
-
-    public IReadOnlyList<CourseGroup> Rows => _rows;
 
     public Task<IEnumerable<CourseGroup>> GetAllAsync() =>
-        Task.FromResult<IEnumerable<CourseGroup>>(_rows.OrderBy(r => r.Pkid).Select(Clone).ToList());
+        Task.FromResult<IEnumerable<CourseGroup>>(Items.OrderBy(i => i.Pkid).ToList());
 
     public Task<IEnumerable<CourseGroup>> QueryAsync(CourseGroupQuery q)
     {
-        IEnumerable<CourseGroup> rows = _rows;
-        if (!string.IsNullOrWhiteSpace(q.Keyword))
-        {
-            var k = q.Keyword.Trim();
-            rows = rows.Where(r => r.Description.Contains(k, StringComparison.OrdinalIgnoreCase));
-        }
-        return Task.FromResult<IEnumerable<CourseGroup>>(rows.OrderBy(r => r.Pkid).Select(Clone).ToList());
+        IEnumerable<CourseGroup> rows = Items;
+        if (!string.IsNullOrWhiteSpace(q.Keyword)) rows = rows.Where(i => i.Description.Contains(q.Keyword.Trim()));
+        return Task.FromResult<IEnumerable<CourseGroup>>(rows.OrderBy(i => i.Pkid).ToList());
     }
 
-    public Task<CourseGroup?> GetByIdAsync(short pkid) =>
-        Task.FromResult(_rows.FirstOrDefault(r => r.Pkid == pkid) is { } row ? Clone(row) : null);
+    public Task<CourseGroup?> GetByIdAsync(int pkid) => Task.FromResult(Items.FirstOrDefault(i => i.Pkid == pkid));
 
-    public Task<short> CreateAsync(CourseGroupRequest request)
+    public Task<int> CreateAsync(CourseGroupRequest r)
     {
-        var pkid = _nextPkid++;
-        _rows.Add(new CourseGroup { Pkid = pkid, Description = request.Description });
-        return Task.FromResult(pkid);
+        var item = new CourseGroup { Pkid = _next++, Description = r.Description };
+        Items.Add(item);
+        return Task.FromResult(item.Pkid);
     }
 
-    public Task<bool> UpdateAsync(CourseGroupRequest request)
+    public Task<bool> UpdateAsync(CourseGroupRequest r)
     {
-        var row = _rows.FirstOrDefault(r => r.Pkid == request.Pkid);
-        if (row is null) return Task.FromResult(false);
-        row.Description = request.Description;
+        var item = Items.FirstOrDefault(i => i.Pkid == r.Pkid);
+        if (item is null) return Task.FromResult(false);
+        item.Description = r.Description;
         return Task.FromResult(true);
     }
 
-    public Task<CourseGroupDeleteResult> DeleteAsync(short pkid)
-    {
-        var row = _rows.FirstOrDefault(r => r.Pkid == pkid);
-        if (row is null) return Task.FromResult(CourseGroupDeleteResult.NotFound);
-        if (InUse.Contains(pkid)) return Task.FromResult(CourseGroupDeleteResult.InUse);
-        _rows.Remove(row);
-        return Task.FromResult(CourseGroupDeleteResult.Deleted);
-    }
-
-    private static CourseGroup Clone(CourseGroup r) => new() { Pkid = r.Pkid, Description = r.Description };
+    public Task<bool> DeleteAsync(int pkid) => Task.FromResult(Items.RemoveAll(i => i.Pkid == pkid) > 0);
 }

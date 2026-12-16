@@ -4,7 +4,7 @@ export interface CourseGroup {
   description: string;
 }
 
-/** Write DTO (POST / PUT). pkid is IDENTITY: ignored on create, required on update. */
+/** Write DTO (POST / PUT). pkid is ignored on create. */
 export interface CourseGroupRequest {
   pkid: number;
   description: string;
@@ -13,10 +13,4 @@ export interface CourseGroupRequest {
 /** Search DTO (POST /query). */
 export interface CourseGroupQuery {
   keyword?: string | null;
-}
-
-/** Slim lookup for FK dropdowns. */
-export interface CourseGroupLookup {
-  pkid: number;
-  description: string;
 }

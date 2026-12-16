@@ -2,11 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>Write DTO for PublishStatus. pkid is supplied by the caller (not IDENTITY).</summary>
+/// <summary>Write DTO for PublishStatus. Pkid is a tinyint without IDENTITY, so the caller supplies it.</summary>
 public class PublishStatusRequest
 {
-    [Required]
-    public byte Pkid { get; set; }
+    [Range(0, 255)]
+    public int Pkid { get; set; }
 
     [Required, StringLength(50)]
     public string Description { get; set; } = "";

@@ -17,8 +17,15 @@ public class HotCoursesApiTests : IDisposable
     public HotCoursesApiTests()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.ConfigureServices(s => s.Replace(ServiceDescriptor.Scoped<IHotCourseRepository>(_ => _repo))));
+            b.ConfigureServices(s =>
+            {
+                s.Replace(ServiceDescriptor.Scoped<IHotCourseRepository>(_ => _repo));
+                s.Replace(ServiceDescriptor.Scoped<IAuthRepository>(_ => new FakeAuthRepository()));
+            }));
+        var token = TestAuth.LoginAsync(_factory.CreateClient(), "alice", FakeAuthRepository.AlicePassword)
+            .GetAwaiter().GetResult();
         _client = _factory.CreateClient();
+        _client.UseBearer(token);
     }
 
     public void Dispose()

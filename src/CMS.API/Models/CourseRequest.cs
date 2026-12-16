@@ -2,7 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>Write DTO for Course. n-n lists carry the Certification and JobCategory keys.</summary>
+/// <summary>
+/// Write DTO for Course. Pkid is IDENTITY: ignored on create, used to locate the row on update.
+/// JobCategoryPkids is the full desired n-n set (replaced on update).
+/// </summary>
 public class CourseRequest
 {
     public int Pkid { get; set; }
@@ -22,29 +25,30 @@ public class CourseRequest
     [Required, StringLength(100)]
     public string FriendlyUrl { get; set; } = "";
 
-    // Value types: [Required] never fails, so use ranges. FK keys start at 1 (IDENTITY).
-    [Range(0, int.MaxValue)]
     public int DisplayOrder { get; set; }
 
-    [Range(1, short.MaxValue)]
-    public short PartnerPkid { get; set; }
+    [Range(1, 32767)]
+    public int PartnerPkid { get; set; }
 
-    public short? CourseGroupPkid { get; set; }
+    [Range(1, 32767)]
+    public int? CourseGroupPkid { get; set; }
 
-    [Range(1, byte.MaxValue)]
-    public byte PublishStatusPkid { get; set; }
+    [Range(0, 255)]
+    public int PublishStatusPkid { get; set; }
 
-    public DateOnly ScheduleOn { get; set; }
+    [Required]
+    public DateOnly? ScheduleOn { get; set; }
 
-    public DateOnly ScheduleOff { get; set; }
+    [Required]
+    public DateOnly? ScheduleOff { get; set; }
 
-    [Range(0, short.MaxValue)]
-    public short Hour { get; set; }
+    [Range(0, 32767)]
+    public int Hour { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 999999999)]
     public decimal ListPrice { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 9999999999999.9)]
     public decimal LearningCredit { get; set; }
 
     [StringLength(500)]
@@ -59,10 +63,8 @@ public class CourseRequest
     [StringLength(4000)]
     public string? Prerequisites { get; set; }
 
-    /// <summary>nvarchar(max).</summary>
     public string? Outline { get; set; }
 
-    /// <summary>nvarchar(max).</summary>
     public string? TowardCertOrExam { get; set; }
 
     [StringLength(4000)]
@@ -73,6 +75,5 @@ public class CourseRequest
 
     public bool CanRepeat { get; set; }
 
-    public List<int> CertificationPkids { get; set; } = [];
-    public List<short> JobCategoryPkids { get; set; } = [];
+    public List<int> JobCategoryPkids { get; set; } = [];
 }

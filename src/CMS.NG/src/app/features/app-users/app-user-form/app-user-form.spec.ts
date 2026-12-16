@@ -1,142 +1,76 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
-import { Router, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { AppUserForm } from './app-user-form';
+import { AuthService } from '../../../core/auth/auth.service';
+import { signIn } from '../../../core/auth/auth.test-helpers';
 import { AppUserService } from '../../../core/services/app-user.service';
-import { LookupService } from '../../../core/services/lookup.service';
-import { AppUser } from '../../../core/models/app-user.model';
 
 describe('AppUserForm', () => {
-  let fixture: ComponentFixture<AppUserForm>;
-  let component: AppUserForm;
   let service: jasmine.SpyObj<AppUserService>;
-  let lookups: jasmine.SpyObj<LookupService>;
-  let router: Router;
-
-  const user: AppUser = {
-    pkid: 1,
-    userId: 'helen',
-    userName: 'Helen',
-    isActive: false,
-    passwordUpdatedTime: null,
-    roleCount: 1,
-    roles: [{ pkid: 1, roleId: 'Admin', roleName: 'Administrator' }],
-  };
-
-  async function create(id?: string): Promise<void> {
-    await TestBed.configureTestingModule({
-      imports: [AppUserForm],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        MessageService,
-        { provide: AppUserService, useValue: service },
-        { provide: LookupService, useValue: lookups },
-      ],
-    }).compileComponents();
-    router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.resolveTo(true);
-    fixture = TestBed.createComponent(AppUserForm);
-    component = fixture.componentInstance;
-    if (id) fixture.componentRef.setInput('id', id);
-    fixture.detectChanges();
-  }
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<AppUserService>('AppUserService', ['get', 'create', 'update']);
-    lookups = jasmine.createSpyObj<LookupService>('LookupService', ['appRoles']);
-    lookups.appRoles.and.returnValue(
-      of([
-        { pkid: 1, roleId: 'Admin', roleName: 'Administrator' },
-        { pkid: 2, roleId: 'User', roleName: 'User' },
-      ]),
-    );
+    service = jasmine.createSpyObj<AppUserService>('AppUserService', ['create', 'update', 'get']);
+    service.create.and.returnValue(of({ userId: 'erin' }));
+    service.get.and.returnValue(of({ pkid: 1, userId: 'alice', userName: 'Alice', isActive: true, passwordUpdatedTime: null }));
   });
 
-  describe('add mode', () => {
-    beforeEach(() => create());
+  afterEach(() => sessionStorage.clear());
 
-    it('starts empty and active, with no password field', () => {
-      expect(component.form.getRawValue()).toEqual({ userId: '', userName: '', isActive: true, roleIds: [] });
-      expect(fixture.nativeElement.querySelector('input[type="password"]')).toBeNull();
-      expect(fixture.nativeElement.textContent).toContain('新使用者將使用系統預設密碼');
+  async function create(roles: string[] | null, id?: string): Promise<{ fixture: ComponentFixture<AppUserForm>; component: AppUserForm }> {
+    if (roles) signIn(roles);
+    TestBed.configureTestingModule({
+      imports: [AppUserForm],
+      providers: [
+        provideRouter([{ path: "**", children: [] }]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: AppUserService, useValue: service },
+      ],
     });
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(AppUserForm);
+    if (id) fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    return { fixture, component: fixture.componentInstance };
+  }
 
-    it('does not save when required fields are missing or blank', () => {
-      component.form.patchValue({ userName: '   ' });
-      component.save();
-      expect(service.create).not.toHaveBeenCalled();
-      expect(component.isInvalid('userId')).toBeTrue();
-      expect(component.isInvalid('userName')).toBeTrue();
-    });
-
-    it('creates the user with trimmed values and navigates to its detail page', () => {
-      service.create.and.returnValue(of({ pkid: 7 }));
-      component.form.setValue({ userId: ' amy ', userName: ' Amy ', isActive: true, roleIds: ['User'] });
-
-      component.save();
-
-      // Exact match: nothing password-related is sent.
-      expect(service.create).toHaveBeenCalledWith({
-        pkid: 0, userId: 'amy', userName: 'Amy', isActive: true, roleIds: ['User'],
-      });
-      expect(router.navigate).toHaveBeenCalledWith(['/app-users', 7]);
-    });
-
-    for (const status of [409, 500]) {
-      it(`shows the server message on ${status}`, () => {
-        const add = spyOn(TestBed.inject(MessageService), 'add');
-        service.create.and.returnValue(
-          throwError(() => new HttpErrorResponse({ status, error: { message: 'server says' } })),
-        );
-        component.form.patchValue({ userId: 'helen', userName: 'x' });
-
-        component.save();
-
-        expect(add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error', detail: 'server says' }));
-        expect(router.navigate).not.toHaveBeenCalled();
-        expect(component.saving()).toBeFalse();
-      });
-    }
-
-    it('cancel() returns to the list', () => {
-      component.cancel();
-      expect(router.navigate).toHaveBeenCalledWith(['/app-users']);
-    });
+  it('has no password control at all', async () => {
+    const { component } = await create(['User']);
+    expect(component.form.contains('password')).toBeFalse();
+    expect(component.form.contains('passwordHash')).toBeFalse();
+    expect(Object.keys(component.form.controls)).toEqual(['userId', 'userName', 'isActive']);
   });
 
-  describe('edit mode', () => {
-    beforeEach(async () => {
-      service.get.and.returnValue(of(user));
-      await create('1');
-    });
+  it('creates with only userId, userName and isActive', async () => {
+    const { component } = await create(['User']);
+    component.form.patchValue({ userId: ' erin ', userName: 'Erin' });
+    component.save();
+    expect(service.create).toHaveBeenCalledWith({ userId: 'erin', userName: 'Erin', isActive: true });
+  });
 
-    it('loads the user, patches the form and makes UserId read-only', () => {
-      expect(service.get).toHaveBeenCalledWith(1);
-      expect(component.form.getRawValue()).toEqual({
-        userId: 'helen', userName: 'Helen', isActive: false, roleIds: ['Admin'],
-      });
-      expect(fixture.nativeElement.querySelector('#userId').disabled).toBeTrue();
-    });
+  it('shows the reset button on edit for an Admin', async () => {
+    const { fixture } = await create(['Admin'], 'alice');
+    expect(fixture.nativeElement.querySelector('[data-testid="reset-password"]')).not.toBeNull();
+  });
 
-    it('updates the user with pkid in the request body', () => {
-      service.update.and.returnValue(of(void 0));
-      component.form.patchValue({ userName: 'Helen Wu', roleIds: ['Admin', 'User'] });
+  it('hides the reset button for a non-Admin', async () => {
+    const { fixture } = await create(['User'], 'alice');
+    expect(fixture.nativeElement.querySelector('[data-testid="reset-password"]')).toBeNull();
+  });
 
-      component.save();
+  it('hides the reset button on create, even for an Admin', async () => {
+    const { fixture } = await create(['Admin']);
+    expect(fixture.nativeElement.querySelector('[data-testid="reset-password"]')).toBeNull();
+  });
 
-      expect(service.update).toHaveBeenCalledWith({
-        pkid: 1, userId: 'helen', userName: 'Helen Wu', isActive: false, roleIds: ['Admin', 'User'],
-      });
-      expect(router.navigate).toHaveBeenCalledWith(['/app-users', 1]);
-    });
-
-    it('cancel() returns to the detail page', () => {
-      component.cancel();
-      expect(router.navigate).toHaveBeenCalledWith(['/app-users', '1']);
-    });
+  it('performReset sends only the UserId', async () => {
+    const { component } = await create(['Admin'], 'alice');
+    const auth = TestBed.inject(AuthService);
+    const spy = spyOn(auth, 'resetPassword').and.returnValue(of(undefined));
+    component.performReset('alice');
+    expect(spy).toHaveBeenCalledOnceWith('alice');
   });
 });

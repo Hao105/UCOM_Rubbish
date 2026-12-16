@@ -2,10 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>Write DTO for Partner. pkid is IDENTITY: ignored on create, required on update.</summary>
+/// <summary>Write DTO for Partner. Pkid is IDENTITY: ignored on create, used to locate the row on update.</summary>
 public class PartnerRequest
 {
-    public short Pkid { get; set; }
+    public int Pkid { get; set; }
 
     [Required, StringLength(50)]
     public string Name { get; set; } = "";
@@ -19,7 +19,6 @@ public class PartnerRequest
     [Required, StringLength(50)]
     public string NameOnCourseDetailPage { get; set; } = "";
 
-    [Required]
     public int DisplayOrder { get; set; }
 
     [StringLength(50)]

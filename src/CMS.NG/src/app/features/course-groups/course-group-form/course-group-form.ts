@@ -25,8 +25,7 @@ export class CourseGroupForm implements OnInit {
   readonly id = input<string>();
 
   readonly saving = signal(false);
-  /** Shown read-only on edit; IDENTITY on create. */
-  readonly pkid = signal<number | null>(null);
+  private pkid = 0;
 
   readonly form = this.fb.nonNullable.group({
     description: ['', [Validators.required, Validators.maxLength(100)]],
@@ -37,15 +36,15 @@ export class CourseGroupForm implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.isEdit) return;
-
-    this.service.get(Number(this.id())).subscribe({
-      next: (item) => {
-        this.pkid.set(item.pkid);
-        this.form.patchValue({ description: item.description });
-      },
-      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得資料' }),
-    });
+    if (this.isEdit) {
+      this.service.get(Number(this.id())).subscribe({
+        next: (item) => {
+          this.pkid = item.pkid;
+          this.form.patchValue({ description: item.description });
+        },
+        error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得資料' }),
+      });
+    }
   }
 
   isInvalid(): boolean {
@@ -59,7 +58,7 @@ export class CourseGroupForm implements OnInit {
       return;
     }
     const request: CourseGroupRequest = {
-      pkid: this.pkid() ?? 0,
+      pkid: this.pkid,
       description: this.form.getRawValue().description.trim(),
     };
 
@@ -69,12 +68,12 @@ export class CourseGroupForm implements OnInit {
       next: (res) => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.description });
-        const pkid = this.isEdit ? request.pkid : (res as { pkid: number }).pkid;
+        const pkid = this.isEdit ? this.pkid : (res as { pkid: number }).pkid;
         this.router.navigate(['/course-groups', pkid]);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: err.error?.message ?? '請稍後再試' });
+        this.messages.add({ severity: 'error', summary: '儲存失敗', detail: err.status === 400 ? '請檢查欄位' : '請稍後再試' });
       },
     });
   }

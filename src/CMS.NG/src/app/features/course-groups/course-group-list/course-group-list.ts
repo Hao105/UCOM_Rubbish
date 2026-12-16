@@ -1,43 +1,21 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService, SortEvent } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
-import { TableModule, TablePageEvent } from 'primeng/table';
+import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { CourseGroup, CourseGroupQuery } from '../../../core/models/course-group.model';
 import { CourseGroupService } from '../../../core/services/course-group.service';
 
 export const FILTERS_KEY = 'course-group-list-filters';
-export const SORT_KEY = 'course-group-list-sort';
-export const PAGE_KEY = 'course-group-list-page';
-
-interface SortState {
-  sortField: string;
-  sortOrder: number;
-}
-
-interface PageState {
-  first: number;
-  rows: number;
-}
 
 @Component({
   selector: 'app-course-group-list',
-  imports: [
-    FormsModule,
-    RouterLink,
-    ButtonModule,
-    ConfirmDialogModule,
-    DrawerModule,
-    InputTextModule,
-    TableModule,
-    TooltipModule,
-  ],
+  imports: [FormsModule, RouterLink, ButtonModule, ConfirmDialogModule, DrawerModule, InputTextModule, TableModule, TooltipModule],
   providers: [ConfirmationService],
   templateUrl: './course-group-list.html',
   styleUrl: './course-group-list.scss',
@@ -47,13 +25,11 @@ export class CourseGroupList implements OnInit {
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
 
-  readonly rows = signal<CourseGroup[]>([]);
+  readonly items = signal<CourseGroup[]>([]);
   readonly loading = signal(false);
   readonly drawerVisible = signal(false);
 
-  filters: CourseGroupQuery = readSession<CourseGroupQuery>(FILTERS_KEY) ?? emptyFilters();
-  sort: SortState = readSession<SortState>(SORT_KEY) ?? { sortField: 'pkid', sortOrder: 1 };
-  page: PageState = readSession<PageState>(PAGE_KEY) ?? { first: 0, rows: 20 };
+  filters: CourseGroupQuery = readSession<CourseGroupQuery>(FILTERS_KEY) ?? { keyword: null };
 
   ngOnInit(): void {
     this.load();
@@ -67,7 +43,7 @@ export class CourseGroupList implements OnInit {
     this.loading.set(true);
     this.service.query(this.filters).subscribe({
       next: (rows) => {
-        this.rows.set(rows);
+        this.items.set(rows);
         this.loading.set(false);
       },
       error: () => {
@@ -78,28 +54,16 @@ export class CourseGroupList implements OnInit {
   }
 
   search(): void {
+    this.filters = { keyword: this.filters.keyword?.trim() || null };
     sessionStorage.setItem(FILTERS_KEY, JSON.stringify(this.filters));
-    this.onPage({ first: 0, rows: this.page.rows });
     this.drawerVisible.set(false);
     this.load();
   }
 
   resetFilters(): void {
-    this.filters = emptyFilters();
+    this.filters = { keyword: null };
     sessionStorage.removeItem(FILTERS_KEY);
-    this.onPage({ first: 0, rows: this.page.rows });
     this.load();
-  }
-
-  onSort(event: SortEvent): void {
-    if (!event.field) return;
-    this.sort = { sortField: event.field, sortOrder: event.order ?? 1 };
-    sessionStorage.setItem(SORT_KEY, JSON.stringify(this.sort));
-  }
-
-  onPage(event: TablePageEvent): void {
-    this.page = { first: event.first, rows: event.rows };
-    sessionStorage.setItem(PAGE_KEY, JSON.stringify(this.page));
   }
 
   confirmDelete(item: CourseGroup): void {
@@ -117,19 +81,15 @@ export class CourseGroupList implements OnInit {
             this.messages.add({ severity: 'success', summary: '已刪除', detail: item.description });
             this.load();
           },
-          error: (err: HttpErrorResponse) =>
+          error: (err: { status?: number }) =>
             this.messages.add({
               severity: 'error',
               summary: '刪除失敗',
-              detail: err.status === 409 ? (err.error?.message ?? '無法刪除') : '請稍後再試',
+              detail: err.status === 409 ? '此課程群組仍被參照，無法刪除' : item.description,
             }),
         }),
     });
   }
-}
-
-function emptyFilters(): CourseGroupQuery {
-  return { keyword: null };
 }
 
 function readSession<T>(key: string): T | null {

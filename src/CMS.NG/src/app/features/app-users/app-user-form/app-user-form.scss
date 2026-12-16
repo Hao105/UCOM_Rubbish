@@ -1,19 +1,24 @@
-input[pInputText] {
-  width: 100%;
-}
-
-input:disabled {
-  background: #e2e8f0;
-}
-
-/* Wrap selected-role chips instead of overflowing on one line */
-:host ::ng-deep .roles-select .p-multiselect-label {
+.field {
   display: flex;
-  flex-wrap: wrap;
-  white-space: normal;
-  gap: 4px;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.required {
+  color: #b91c1c;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .hint {
-  color: #6b7280;
+  color: var(--p-text-muted-color);
 }
