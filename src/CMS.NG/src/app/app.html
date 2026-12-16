@@ -11,23 +11,25 @@
       </div>
 
       <nav>
-        @for (group of visibleNavGroups(); track group.label) {
-          <button type="button" class="nav-group" (click)="toggleGroup(group.label)" [title]="group.label">
+        @for (group of menu(); track group.pkid) {
+          <button type="button" class="nav-group" (click)="toggleGroup(group)" [title]="nodeLabel(group)">
             <i [class]="group.icon"></i>
             @if (!collapsed()) {
-              <span class="label">{{ group.label }}</span>
-              <i class="pi chevron" [class.pi-angle-down]="openGroups().has(group.label)"
-                 [class.pi-angle-right]="!openGroups().has(group.label)"></i>
+              <span class="label">{{ nodeLabel(group) }}</span>
+              <i class="pi chevron" [class.pi-angle-down]="isOpen(group)"
+                 [class.pi-angle-right]="!isOpen(group)"></i>
             }
           </button>
-          @if (openGroups().has(group.label)) {
-            @for (item of group.items; track item.route) {
-              <a class="nav-item" [routerLink]="item.route" routerLinkActive="active" [title]="item.label">
-                <i [class]="item.icon"></i>
-                @if (!collapsed()) {
-                  <span>{{ item.label }}</span>
-                }
-              </a>
+          @if (isOpen(group)) {
+            @for (item of group.children; track item.pkid) {
+              @if (item.route) {
+                <a class="nav-item" [routerLink]="item.route" routerLinkActive="active" [title]="nodeLabel(item)">
+                  <i [class]="item.icon"></i>
+                  @if (!collapsed()) {
+                    <span>{{ nodeLabel(item) }}</span>
+                  }
+                </a>
+              }
             }
           }
         }

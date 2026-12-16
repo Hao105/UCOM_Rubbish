@@ -3,12 +3,36 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MessageService } from 'primeng/api';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { signIn } from './core/auth/auth.test-helpers';
 import { AUTH_STORAGE_KEY, AuthService } from './core/auth/auth.service';
-import { HttpTestingController } from '@angular/common/http/testing';
+import { MenuNode } from './core/models/menu.model';
 import { environment } from '@env/environment';
+
+/** Menu the API returns for an Admin: 系統管理 with one leaf. */
+const adminMenu: MenuNode[] = [
+  {
+    pkid: 1,
+    labelEn: 'Admin',
+    labelZh: '系統管理',
+    route: null,
+    icon: 'pi pi-shield',
+    children: [{ pkid: 2, labelEn: 'AppRole', labelZh: '角色', route: '/app-roles', icon: 'pi pi-id-card', children: [] }],
+  },
+];
+
+/** Menu the API returns for a non-Admin user: only the Course group. */
+const userMenu: MenuNode[] = [
+  {
+    pkid: 4,
+    labelEn: 'Course',
+    labelZh: '課程管理',
+    route: null,
+    icon: 'pi pi-book',
+    children: [{ pkid: 5, labelEn: 'Partner', labelZh: '原廠', route: '/partners', icon: 'pi pi-building', children: [] }],
+  },
+];
 
 function adminGroup(el: HTMLElement): HTMLElement | undefined {
   return Array.from(el.querySelectorAll<HTMLElement>('.nav-group')).find((b) => b.textContent?.includes('系統管理 Admin'));
@@ -31,9 +55,13 @@ describe('App', () => {
 
   afterEach(() => sessionStorage.clear());
 
-  function create(roles: string[]) {
+  /** Signs in with the given roles, renders the shell, and answers the GET /menu/me the shell sends. */
+  function create(roles: string[], menu: MenuNode[]) {
     signIn(roles, { userName: 'Alice' });
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const backend = TestBed.inject(HttpTestingController);
+    backend.expectOne(`${environment.apiUrl}/menu/me`).flush(menu);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -44,22 +72,31 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('renders the 系統管理 Admin > 角色 AppRole sidebar entry for Admin users', () => {
-    const el = create(['Admin']);
+  it('renders the 系統管理 Admin > 角色 AppRole sidebar entry from the menu API', () => {
+    const el = create(['Admin'], adminMenu);
     expect(adminGroup(el)).toBeTruthy();
     const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
     expect(link.textContent).toContain('角色 AppRole');
     expect(link.getAttribute('href')).toBe('/app-roles');
   });
 
-  it('hides the 系統管理 Admin group for users without the Admin role', () => {
-    const el = create(['User', 'Editor']);
+  it('shows only the groups and items the menu API returns for the user', () => {
+    const el = create(['User'], userMenu);
     expect(adminGroup(el)).toBeUndefined();
     expect(el.querySelector('a[href="/app-roles"]')).toBeNull();
+    const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
+    expect(link.textContent).toContain('原廠 Partner');
+    expect(link.getAttribute('href')).toBe('/partners');
+  });
+
+  it('renders no sidebar items when the menu API returns an empty tree', () => {
+    const el = create(['User'], []);
+    expect(el.querySelector('.sidebar')).toBeTruthy();
+    expect(el.querySelectorAll('a.nav-item').length).toBe(0);
   });
 
   it('shows the signed-in UserName in the app shell', () => {
-    const el = create(['User']);
+    const el = create(['User'], userMenu);
     expect(el.querySelector('.topbar')?.textContent).toContain('Alice');
   });
 
@@ -67,6 +104,9 @@ describe('App', () => {
     signIn(['User']);
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/menu/me`).flush(userMenu);
+    fixture.detectChanges();
+
     fixture.componentInstance['logout']();
     fixture.detectChanges();
 
@@ -80,6 +120,7 @@ describe('App', () => {
     fixture.detectChanges();
     const auth = TestBed.inject(AuthService);
     const backend = TestBed.inject(HttpTestingController);
+    backend.expectOne(`${environment.apiUrl}/menu/me`).flush(userMenu);
 
     auth.updateProfile('Alice Smith').subscribe();
     backend.expectOne(`${environment.apiUrl}/Auth/profile`).flush({ userId: 'alice', userName: 'Alice Smith' });
