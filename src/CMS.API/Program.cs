@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using CMS.API.Data;
+using CMS.API.Middleware;
 using CMS.API.Repositories;
 using CMS.API.Services;
 using Dapper;
@@ -22,6 +23,9 @@ builder.Services.AddScoped<ICourseGroupRepository, CourseGroupRepository>();
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAppUserRepository, AppUserRepository>();
+builder.Services.AddScoped<IRowAuditRepository, RowAuditRepository>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 builder.Services.AddScoped<IAppConfigProvider, AppConfigProvider>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -80,6 +84,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>(); // outermost: catches anything the rest of the pipeline throws
 app.UseSwagger();
 app.UseSwaggerUI(); // served at /swagger
 

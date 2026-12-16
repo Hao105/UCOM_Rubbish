@@ -1,3 +1,4 @@
+import { provideRowAuditStub } from '../../../shared/row-audit-badge/row-audit-badge.test-helpers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -11,7 +12,8 @@ describe('AppUserDetail', () => {
     service.get.and.returnValue(of({ pkid: 1, userId: 'alice', userName: 'Alice', isActive: true, passwordUpdatedTime: null }));
     await TestBed.configureTestingModule({
       imports: [AppUserDetail],
-      providers: [provideRouter([]), provideNoopAnimations(), { provide: AppUserService, useValue: service }],
+      providers: [
+        provideRowAuditStub(),provideRouter([]), provideNoopAnimations(), { provide: AppUserService, useValue: service }],
     }).compileComponents();
     const fixture: ComponentFixture<AppUserDetail> = TestBed.createComponent(AppUserDetail);
     fixture.componentRef.setInput('id', 'alice');

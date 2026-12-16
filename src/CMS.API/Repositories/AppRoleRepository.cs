@@ -1,11 +1,12 @@
 using System.Data;
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
+public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IAppRoleRepository
 {
     private const string SelectSql = """
         SELECT r.pkid, r.RoleId, r.RoleName, r.PermissionLevel, r.Description,
@@ -86,6 +87,8 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
             """, request, tx);
 
         await InsertUsersAsync(conn, tx, request.RoleId, request.UserIds);
+        var inserted = await LoadAsync(conn, tx, pkid);
+        await audit.LogInsertAsync(conn, tx, "AppRole", inserted!);
         tx.Commit();
         return pkid;
     }
@@ -97,9 +100,9 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
         using var tx = conn.BeginTransaction();
 
         // RoleId is the table's primary key and is referenced by AppUserRole: it is not changed on update.
-        var roleId = await conn.ExecuteScalarAsync<string?>(
-            "SELECT RoleId FROM AppRole WHERE pkid = @Pkid", new { request.Pkid }, tx);
-        if (roleId is null) return false;
+        var before = await LoadAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+        var roleId = before.RoleId;
 
         await conn.ExecuteAsync("""
             UPDATE AppRole
@@ -111,6 +114,8 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
         await conn.ExecuteAsync("DELETE FROM AppUserRole WHERE RoleId = @roleId", new { roleId }, tx);
         await InsertUsersAsync(conn, tx, roleId, request.UserIds);
 
+        var after = await LoadAsync(conn, tx, request.Pkid);
+        await audit.LogUpdateAsync(conn, tx, "AppRole", before, after!);
         tx.Commit();
         return true;
     }
@@ -121,15 +126,19 @@ public class AppRoleRepository(IDbConnectionFactory db) : IAppRoleRepository
         conn.Open();
         using var tx = conn.BeginTransaction();
 
-        var roleId = await conn.ExecuteScalarAsync<string?>(
-            "SELECT RoleId FROM AppRole WHERE pkid = @pkid", new { pkid }, tx);
-        if (roleId is null) return false;
+        var before = await LoadAsync(conn, tx, pkid);
+        if (before is null) return false;
 
-        await conn.ExecuteAsync("DELETE FROM AppUserRole WHERE RoleId = @roleId", new { roleId }, tx);
+        await conn.ExecuteAsync("DELETE FROM AppUserRole WHERE RoleId = @roleId", new { roleId = before.RoleId }, tx);
         await conn.ExecuteAsync("DELETE FROM AppRole WHERE pkid = @pkid", new { pkid }, tx);
+        await audit.LogDeleteAsync(conn, tx, "AppRole", before);
         tx.Commit();
         return true;
     }
+
+    /// <summary>Reads one row inside the caller's transaction (UserCount is included, n-n user list is not).</summary>
+    private static Task<AppRole?> LoadAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<AppRole>($"{SelectSql} WHERE r.pkid = @pkid", new { pkid }, tx);
 
     private static Task InsertUsersAsync(IDbConnection conn, IDbTransaction tx, string roleId, IEnumerable<string> userIds)
     {

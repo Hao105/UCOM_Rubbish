@@ -1,0 +1,38 @@
+<div class="row-audit">
+  <p-button type="button" severity="secondary" [outlined]="true" size="small" icon="pi pi-history"
+            label="異動紀錄 History" (onClick)="dialogOpen.set(true)" />
+  @if (!loaded()) {
+    <span class="muted">載入中…</span>
+  } @else if (latest(); as last) {
+    <span class="latest">{{ last.actionType }} by {{ last.userName }} · {{ last.dateTime | date: 'yyyy-MM-dd HH:mm' }}</span>
+  } @else {
+    <span class="muted">no history</span>
+  }
+</div>
+
+<p-dialog header="異動紀錄 History" [modal]="true" [style]="{ width: '48rem' }"
+          [visible]="dialogOpen()" (visibleChange)="dialogOpen.set($event)">
+  <p-table [value]="history()">
+    <ng-template #header>
+      <tr>
+        <th>時間</th>
+        <th>使用者</th>
+        <th>動作</th>
+        <th>描述</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr>
+        <td>{{ row.dateTime | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+        <td>{{ row.userName }}</td>
+        <td>{{ row.actionType }}</td>
+        <td>{{ row.actionDesc }}</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4" class="center">no history yet</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

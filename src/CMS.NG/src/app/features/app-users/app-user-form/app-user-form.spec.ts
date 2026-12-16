@@ -1,3 +1,4 @@
+import { provideRowAuditStub } from '../../../shared/row-audit-badge/row-audit-badge.test-helpers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -26,6 +27,7 @@ describe('AppUserForm', () => {
     TestBed.configureTestingModule({
       imports: [AppUserForm],
       providers: [
+        provideRowAuditStub(),
         provideRouter([{ path: "**", children: [] }]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), MessageService,
         { provide: AppUserService, useValue: service },
       ],

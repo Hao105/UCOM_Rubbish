@@ -1,10 +1,11 @@
 using CMS.API.Data;
 using CMS.API.Models;
+using CMS.API.Services;
 using Dapper;
 
 namespace CMS.API.Repositories;
 
-public class PublishStatusRepository(IDbConnectionFactory db) : IPublishStatusRepository
+public class PublishStatusRepository(IDbConnectionFactory db, IRowAuditWriter audit) : IPublishStatusRepository
 {
     private const string SelectSql = """
         SELECT pkid, Description, IsDraft, IsPublished, IsDiscontinued
@@ -52,29 +53,57 @@ public class PublishStatusRepository(IDbConnectionFactory db) : IPublishStatusRe
     public async Task CreateAsync(PublishStatusRequest request)
     {
         using var conn = db.Create();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
         await conn.ExecuteAsync("""
             INSERT INTO PublishStatus (pkid, Description, IsDraft, IsPublished, IsDiscontinued)
             VALUES (@Pkid, @Description, @IsDraft, @IsPublished, @IsDiscontinued)
-            """, request);
+            """, request, tx);
+        var inserted = await LoadAsync(conn, tx, request.Pkid);
+        await audit.LogInsertAsync(conn, tx, "PublishStatus", inserted!);
+        tx.Commit();
     }
 
     /// <summary>pkid identifies the row and is not changed.</summary>
     public async Task<bool> UpdateAsync(PublishStatusRequest request)
     {
         using var conn = db.Create();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, request.Pkid);
+        if (before is null) return false;
+
         var rows = await conn.ExecuteAsync("""
             UPDATE PublishStatus
             SET Description = @Description, IsDraft = @IsDraft, IsPublished = @IsPublished, IsDiscontinued = @IsDiscontinued
             WHERE pkid = @Pkid
-            """, request);
-        return rows > 0;
+            """, request, tx);
+        if (rows == 0) return false;
+        var after = await LoadAsync(conn, tx, request.Pkid);
+        await audit.LogUpdateAsync(conn, tx, "PublishStatus", before, after!);
+        tx.Commit();
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int pkid)
     {
         using var conn = db.Create();
-        return await conn.ExecuteAsync("DELETE FROM PublishStatus WHERE pkid = @pkid", new { pkid }) > 0;
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        var before = await LoadAsync(conn, tx, pkid);
+        if (before is null) return false;
+        var rows = await conn.ExecuteAsync("DELETE FROM PublishStatus WHERE pkid = @pkid", new { pkid }, tx);
+        if (rows == 0) return false;
+        await audit.LogDeleteAsync(conn, tx, "PublishStatus", before);
+        tx.Commit();
+        return true;
     }
+
+    private static Task<PublishStatus?> LoadAsync(System.Data.IDbConnection conn, System.Data.IDbTransaction tx, int pkid) =>
+        conn.QuerySingleOrDefaultAsync<PublishStatus>($"{SelectSql} WHERE pkid = @pkid", new { pkid }, tx);
 
     private static string EscapeLike(string s) =>
         s.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");

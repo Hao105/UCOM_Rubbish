@@ -8,10 +8,11 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { CourseGroupRequest } from '../../../core/models/course-group.model';
 import { CourseGroupService } from '../../../core/services/course-group.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-course-group-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, RowAuditBadge],
   templateUrl: './course-group-form.html',
   styleUrl: './course-group-form.scss',
 })
@@ -25,7 +26,7 @@ export class CourseGroupForm implements OnInit {
   readonly id = input<string>();
 
   readonly saving = signal(false);
-  private pkid = 0;
+  protected pkid = 0;
 
   readonly form = this.fb.nonNullable.group({
     description: ['', [Validators.required, Validators.maxLength(100)]],

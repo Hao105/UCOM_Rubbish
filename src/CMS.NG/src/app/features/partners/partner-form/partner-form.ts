@@ -9,10 +9,11 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { PartnerRequest } from '../../../core/models/partner.model';
 import { PartnerService } from '../../../core/services/partner.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-partner-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, RowAuditBadge],
   templateUrl: './partner-form.html',
   styleUrl: './partner-form.scss',
 })
@@ -26,7 +27,7 @@ export class PartnerForm implements OnInit {
   readonly id = input<string>();
 
   readonly saving = signal(false);
-  private pkid = 0;
+  protected pkid = 0;
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(50)]],

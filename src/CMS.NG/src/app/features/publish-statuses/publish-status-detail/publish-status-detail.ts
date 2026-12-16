@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { PublishStatus } from '../../../core/models/publish-status.model';
 import { PublishStatusService } from '../../../core/services/publish-status.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-publish-status-detail',
-  imports: [RouterLink, ButtonModule],
+  imports: [RouterLink, ButtonModule, RowAuditBadge],
   templateUrl: './publish-status-detail.html',
   styleUrl: './publish-status-detail.scss',
 })

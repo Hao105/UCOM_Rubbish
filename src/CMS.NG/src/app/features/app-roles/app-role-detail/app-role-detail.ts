@@ -4,10 +4,11 @@ import { ButtonModule } from 'primeng/button';
 import { ChipModule } from 'primeng/chip';
 import { AppRole } from '../../../core/models/app-role.model';
 import { AppRoleService } from '../../../core/services/app-role.service';
+import { RowAuditBadge } from '../../../shared/row-audit-badge/row-audit-badge';
 
 @Component({
   selector: 'app-app-role-detail',
-  imports: [RouterLink, ButtonModule, ChipModule],
+  imports: [RouterLink, ButtonModule, ChipModule, RowAuditBadge],
   templateUrl: './app-role-detail.html',
   styleUrl: './app-role-detail.scss',
 })
