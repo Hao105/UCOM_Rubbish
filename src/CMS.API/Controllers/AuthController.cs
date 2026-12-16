@@ -1,10 +1,12 @@
 using CMS.API.Models;
 using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
 
 [ApiController]
+[AllowAnonymous] // opts out of the global fallback policy
 [Route("api/Auth")]
 public class AuthController(IAuthService auth) : ControllerBase
 {

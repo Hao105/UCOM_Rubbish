@@ -13,3 +13,7 @@
 - JWT signing key: `SysConfig` row `configKey = 'appConfig'`, JSON property `symmetricSecurityKey`. Read at runtime via `IAppConfigProvider`; never hard-code.
 - Token: HS256, lifetime 24 h. Claims: `sub`, `userId`, `userName`, one `role` per `AppUserRole.RoleId` (names in `AuthClaims`).
 - Never return `PasswordHash` or any password/hash in a response or to the client.
+- Global auth: `FallbackPolicy` = authenticated user. Opt out only with `[AllowAnonymous]` (AuthController only).
+- JWT validation: `OnMessageReceived` reads the `Authorization` header itself (the handler sets `ctx.Token` only after the event) and validates with the SysConfig key (`JwtValidation.ParametersFor`).
+- Angular: profile in **sessionStorage** (`cms.auth.profile`) via `AuthService`; `authInterceptor` adds the Bearer header and on 401 (not for `/Auth/login`) clears the session and goes to `/login`; `authGuard` protects all app routes; roles come from the token's `role` claims (`token.utils.ts`).
+- Frontend tests: `TestBed` needs `provideHttpClient()` + `provideHttpClientTesting()` when `AuthService` is injected; use `signIn(roles)` from `auth.test-helpers.ts`.
