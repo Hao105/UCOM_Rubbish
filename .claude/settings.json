@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/claude-usage-reporter/src/session-end-hook.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
