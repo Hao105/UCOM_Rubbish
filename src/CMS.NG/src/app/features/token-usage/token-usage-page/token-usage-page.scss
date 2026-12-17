@@ -1,0 +1,22 @@
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.column-note {
+  display: block;
+  font-weight: normal;
+  opacity: 0.7;
+}
+
+.table-state {
+  margin-top: 1rem;
+}
+
+.table-state-error {
+  color: var(--p-red-500);
+}
+
+.totals-row td {
+  font-weight: 600;
+}
