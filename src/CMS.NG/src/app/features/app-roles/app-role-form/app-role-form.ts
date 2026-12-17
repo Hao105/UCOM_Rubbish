@@ -97,7 +97,7 @@ export class AppRoleForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.roleId });
         const pkid = this.isEdit ? this.pkid : (res as { pkid: number }).pkid;
-        this.router.navigate(['/app-roles', pkid]);
+        this.router.navigate(['/app-roles', pkid]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -108,6 +108,6 @@ export class AppRoleForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/app-roles', this.id()] : ['/app-roles']);
+    this.router.navigate(this.isEdit ? ['/app-roles', this.id()] : ['/app-roles']).catch((err: unknown) => console.error(err));
   }
 }

@@ -12,11 +12,11 @@
   <p-table [value]="items()" [loading]="loading()" dataKey="userId" styleClass="p-datatable-gridlines">
     <ng-template #header>
       <tr>
-        <th style="width: 260px">使用者代碼</th>
-        <th>名稱</th>
-        <th class="center" style="width: 90px">啟用</th>
-        <th style="width: 180px">密碼更新時間</th>
-        <th class="center" style="width: 150px">操作</th>
+        <th scope="col" style="width: 260px">使用者代碼</th>
+        <th scope="col">名稱</th>
+        <th scope="col" class="center" style="width: 90px">啟用</th>
+        <th scope="col" style="width: 180px">密碼更新時間</th>
+        <th scope="col" class="center" style="width: 150px">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>

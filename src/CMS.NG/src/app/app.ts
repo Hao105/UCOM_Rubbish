@@ -80,6 +80,6 @@ export class App {
 
   protected logout(): void {
     this.auth.logout();
-    this.router.navigateByUrl('/login');
+    this.router.navigateByUrl('/login').catch((err: unknown) => console.error(err));
   }
 }

@@ -12,21 +12,21 @@
   <p-table [value]="items()" [loading]="loading()" dataKey="pkid" styleClass="p-datatable-gridlines">
     <ng-template #header>
       <tr>
-        <th style="width: 80px">主代碼</th>
-        <th style="width: 90px">顯示順序</th>
-        <th>簡介代碼</th>
-        <th>科目代碼</th>
-        <th>課程名稱</th>
-        <th>原廠</th>
-        <th>課程群組</th>
-        <th>上架狀態</th>
-        <th>上架日期</th>
-        <th>下架日期</th>
-        <th class="right">時數</th>
-        <th class="right">定價</th>
-        <th class="right">點數</th>
-        <th class="center">允許重聽</th>
-        <th class="center" style="width: 150px">操作</th>
+        <th scope="col" style="width: 80px">主代碼</th>
+        <th scope="col" style="width: 90px">顯示順序</th>
+        <th scope="col">簡介代碼</th>
+        <th scope="col">科目代碼</th>
+        <th scope="col">課程名稱</th>
+        <th scope="col">原廠</th>
+        <th scope="col">課程群組</th>
+        <th scope="col">上架狀態</th>
+        <th scope="col">上架日期</th>
+        <th scope="col">下架日期</th>
+        <th scope="col" class="right">時數</th>
+        <th scope="col" class="right">定價</th>
+        <th scope="col" class="right">點數</th>
+        <th scope="col" class="center">允許重聽</th>
+        <th scope="col" class="center" style="width: 150px">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>
@@ -44,21 +44,21 @@
 
         <td data-field="courseId" (dblclick)="startEdit(item, 'courseId')">
           @if (isEditing(item, 'courseId')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="課程編號 Course ID" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.courseId }} }
         </td>
 
         <td data-field="prodCourseId" (dblclick)="startEdit(item, 'prodCourseId')">
           @if (isEditing(item, 'prodCourseId')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="產品課程編號 Product course ID" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.prodCourseId }} }
         </td>
 
         <td data-field="title" (dblclick)="startEdit(item, 'title')">
           @if (isEditing(item, 'title')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="課程名稱 Title" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.title }} }
         </td>

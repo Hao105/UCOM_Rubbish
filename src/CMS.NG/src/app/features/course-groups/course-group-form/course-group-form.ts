@@ -70,7 +70,7 @@ export class CourseGroupForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.description });
         const pkid = this.isEdit ? this.pkid : (res as { pkid: number }).pkid;
-        this.router.navigate(['/course-groups', pkid]);
+        this.router.navigate(['/course-groups', pkid]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -80,6 +80,6 @@ export class CourseGroupForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/course-groups', this.id()] : ['/course-groups']);
+    this.router.navigate(this.isEdit ? ['/course-groups', this.id()] : ['/course-groups']).catch((err: unknown) => console.error(err));
   }
 }

@@ -82,7 +82,7 @@ export class PartnerForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.name });
         const pkid = this.isEdit ? this.pkid : (res as { pkid: number }).pkid;
-        this.router.navigate(['/partners', pkid]);
+        this.router.navigate(['/partners', pkid]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -92,6 +92,6 @@ export class PartnerForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/partners', this.id()] : ['/partners']);
+    this.router.navigate(this.isEdit ? ['/partners', this.id()] : ['/partners']).catch((err: unknown) => console.error(err));
   }
 }

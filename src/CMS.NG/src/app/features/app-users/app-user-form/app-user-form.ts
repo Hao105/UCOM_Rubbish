@@ -86,7 +86,7 @@ export class AppUserForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.userId });
-        this.router.navigate(['/app-users', request.userId]);
+        this.router.navigate(['/app-users', request.userId]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -131,7 +131,7 @@ export class AppUserForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/app-users', this.id()] : ['/app-users']);
+    this.router.navigate(this.isEdit ? ['/app-users', this.id()] : ['/app-users']).catch((err: unknown) => console.error(err));
   }
 }
 

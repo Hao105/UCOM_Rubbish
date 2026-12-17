@@ -12,15 +12,15 @@
   <p-table [value]="items()" [loading]="loading()" dataKey="pkid" styleClass="p-datatable-gridlines">
     <ng-template #header>
       <tr>
-        <th style="width: 80px">序號</th>
-        <th>上層群組</th>
-        <th>英文</th>
-        <th>繁體中文</th>
-        <th>路由</th>
-        <th>圖示</th>
-        <th class="center" style="width: 80px">排序</th>
-        <th class="center" style="width: 90px">啟用</th>
-        <th class="center" style="width: 120px">操作</th>
+        <th scope="col" style="width: 80px">序號</th>
+        <th scope="col">上層群組</th>
+        <th scope="col">英文</th>
+        <th scope="col">繁體中文</th>
+        <th scope="col">路由</th>
+        <th scope="col">圖示</th>
+        <th scope="col" class="center" style="width: 80px">排序</th>
+        <th scope="col" class="center" style="width: 90px">啟用</th>
+        <th scope="col" class="center" style="width: 120px">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>

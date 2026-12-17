@@ -29,7 +29,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         // A wrong password on the login call is a normal 401: the Login page shows it.
         if (err.status === 401 && req.url !== LOGIN_URL) {
           auth.logout();
-          router.navigateByUrl('/login');
+          router.navigateByUrl('/login').catch((err: unknown) => console.error(err));
         } else if (err.status >= 500) {
           messages.add({
             severity: 'error',
