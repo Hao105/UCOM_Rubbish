@@ -1,3 +1,39 @@
 <section class="token-usage-page">
   <h1>用量 Token Usage</h1>
+
+  <form class="filters" (ngSubmit)="search()">
+    <div class="field">
+      <label for="tu-user">使用者</label>
+      <input pInputText id="tu-user" name="userId" [(ngModel)]="form.userId" />
+    </div>
+
+    <div class="field">
+      <label for="tu-from">日期起</label>
+      <p-datepicker inputId="tu-from" name="from" [(ngModel)]="form.from" dateFormat="yy-mm-dd" appendTo="body" />
+    </div>
+
+    <div class="field">
+      <label for="tu-to">日期迄</label>
+      <p-datepicker inputId="tu-to" name="to" [(ngModel)]="form.to" dateFormat="yy-mm-dd" appendTo="body" />
+    </div>
+
+    <div class="field">
+      <label for="tu-project">專案</label>
+      <input pInputText id="tu-project" name="project" [(ngModel)]="form.project" />
+    </div>
+
+    <div class="field">
+      <label for="tu-model">模型</label>
+      <input pInputText id="tu-model" name="model" [(ngModel)]="form.model" />
+    </div>
+
+    <div class="actions">
+      <p-button type="submit" label="查詢" icon="pi pi-search" [loading]="loading()" />
+      <p-button type="button" label="清除" icon="pi pi-filter-slash" severity="secondary" (onClick)="reset()" />
+    </div>
+
+    @if (error()) {
+      <p class="filter-error" role="alert">{{ error() }}</p>
+    }
+  </form>
 </section>
