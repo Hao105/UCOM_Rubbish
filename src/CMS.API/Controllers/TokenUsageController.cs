@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CMS.API.Models;
 using CMS.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CMS.API.Controllers;
@@ -23,4 +24,10 @@ public class TokenUsageController(TokenUsageService usage) : ControllerBase
             return BadRequest(new { message = $"no price for model {missing.Model} effective on {missing.UsageDate:yyyy-MM-dd}" });
         return BadRequest();
     }
+
+    /// <summary>Admin only: daily rollup rows filtered by user, usage date range (inclusive) and project.</summary>
+    [HttpPost("query")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<IEnumerable<TokenUsageDailyRow>>> Query([FromBody] TokenUsageDailyQuery query) =>
+        Ok(await usage.QueryDailyAsync(query));
 }

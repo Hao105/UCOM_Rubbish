@@ -42,6 +42,28 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
 
+    private const string QueryDailySql = """
+        SELECT UserId, UsageDate, Project, Model, TokensIn, CacheWriteTokens, CacheReadTokens, TokensOut, CostUsd
+        FROM TokenUsage
+        """;
+
+    public async Task<IEnumerable<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageDailyQuery query)
+    {
+        var where = new List<string>();
+        var p = new DynamicParameters();
+        if (!string.IsNullOrWhiteSpace(query.UserId)) { where.Add("UserId = @UserId"); p.Add("UserId", query.UserId.Trim()); }
+        if (query.UsageDateFrom is { } from) { where.Add("UsageDate >= @UsageDateFrom"); p.Add("UsageDateFrom", from); }
+        if (query.UsageDateTo is { } to) { where.Add("UsageDate <= @UsageDateTo"); p.Add("UsageDateTo", to); }
+        if (!string.IsNullOrWhiteSpace(query.Project)) { where.Add("Project = @Project"); p.Add("Project", query.Project.Trim()); }
+
+        var sql = QueryDailySql;
+        if (where.Count > 0) sql += " WHERE " + string.Join(" AND ", where);
+        sql += " ORDER BY UsageDate, UserId, Project, Model";
+
+        using var conn = db.Create();
+        return await conn.QueryAsync<TokenUsageDailyRow>(sql, p);
+    }
+
     public async Task SaveBatchAsync(IReadOnlyList<TokenUsageSessionRow> rows)
     {
         using var conn = db.Create();
