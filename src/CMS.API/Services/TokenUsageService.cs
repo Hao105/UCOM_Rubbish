@@ -26,20 +26,23 @@ public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository re
         if (violation is not null)
             return new TokenUsageInvalid(violation);
 
+        var sessionId = request.SessionId.Trim();
         var rows = new List<TokenUsageSessionRow>();
         foreach (var row in request.Rows)
         {
-            var lookup = await prices.FindAsync(row.Model, row.UsageDate);
+            var usageDate = row.UsageDate!.Value;
+            var model = row.Model.Trim();
+            var lookup = await prices.FindAsync(model, usageDate);
             if (lookup is not ModelPriceFound found)
-                return new TokenUsagePriceNotFound(row.Model, row.UsageDate);
+                return new TokenUsagePriceNotFound(model, usageDate);
 
             rows.Add(new TokenUsageSessionRow
             {
-                SessionId = request.SessionId,
+                SessionId = sessionId,
                 UserId = userId,
-                UsageDate = row.UsageDate,
-                Project = row.Project,
-                Model = row.Model,
+                UsageDate = usageDate,
+                Project = row.Project.Trim(),
+                Model = model,
                 InputTokens = row.InputTokens,
                 CacheWriteTokens = row.CacheWriteTokens,
                 CacheReadTokens = row.CacheReadTokens,
@@ -48,7 +51,7 @@ public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository re
             });
         }
 
-        await repo.ReplaceSessionAsync(userId, request.SessionId, rows);
+        await repo.ReplaceSessionAsync(userId, sessionId, rows);
         return new TokenUsageSubmitted(rows.Count, rows.Sum(r => r.CostUsd));
     }
 }

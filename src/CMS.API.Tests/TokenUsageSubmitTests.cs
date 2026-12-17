@@ -350,6 +350,83 @@ public class TokenUsageSubmitTests : IDisposable
         Assert.Equal(3m, Assert.Single(_usage.Daily).CostUsd);
     }
 
+    [Fact]
+    public async Task SameSessionIdUnderTwoUsers_IsStoredIndependently()
+    {
+        using var alice = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+        using var carol = await SignedInAs(_factory, "carol", "Carol#Test1");
+
+        await alice.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+        var res = await carol.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 2_000_000)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(3m, _usage.Daily.Single(d => d.UserId == "alice").CostUsd);
+        Assert.Equal(6m, _usage.Daily.Single(d => d.UserId == "carol").CostUsd);
+    }
+
+    [Theory]
+    [InlineData("cms")]
+    [InlineData("CMS")] // SQL Server's default collation ignores case...
+    [InlineData("cms ")] // ...and trailing spaces, so these are the same key.
+    public async Task DuplicateDateProjectAndModelInOneBatch_Returns400_AndStoresNothing(string secondProject) =>
+        await AssertRejected(Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 1), Row("2026-06-01", Sonnet, input: 2, project: secondProject)), "Rows[1]", "duplicate");
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankProject_Returns400_NamingTheField(string project) =>
+        await AssertRejected(Batch("session-1", Row("2026-06-01", Sonnet, input: 1, project: project)), "Rows[0].Project", "Project is required");
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankModel_Returns400_NamingTheField(string model) =>
+        await AssertRejected(Batch("session-1", Row("2026-06-01", model, input: 1)), "Rows[0].Model", "Model is required");
+
+    [Theory]
+    [InlineData("SessionId", 101, 1, 1)]
+    [InlineData("Project", 1, 201, 1)]
+    [InlineData("Model", 1, 1, 101)]
+    public async Task ValueLongerThanItsColumn_Returns400_NamingTheField(string field, int sessionId, int project, int model) =>
+        await AssertRejected(Batch(new string('s', sessionId),
+            Row("2026-06-01", new string('m', model), input: 1, project: new string('p', project))), field, "at most");
+
+    [Fact]
+    public async Task ValuesAtTheColumnLengths_AreAccepted()
+    {
+        var model = new string('m', 100);
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(model, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage",
+            Batch(new string('s', 100), Row("2026-06-01", model, input: 1, project: new string('p', 200))));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task MissingUsageDate_Returns400_NamingTheField() =>
+        await AssertRejected(Batch("session-1", new { project = "cms", model = Sonnet, inputTokens = 1 }), "UsageDate is required");
+
+    [Fact]
+    public async Task NullRow_Returns400() =>
+        await AssertRejected(new { sessionId = "session-1", rows = new object?[] { null } }, "Rows[0]");
+
+    private async Task AssertRejected(object batch, params string[] expectedInBody)
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", batch);
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var body = await res.Content.ReadAsStringAsync();
+        foreach (var expected in expectedInBody) Assert.Contains(expected, body);
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
     /// <summary>A factory with the fakes wired in, so no database is touched. Each factory gets its own fake state.
     /// The server clock defaults to 2026-06-15 12:00 Taipei so the date window is deterministic.</summary>
     private WebApplicationFactory<Program> FactoryWith(FakeModelPriceRepository prices, DateTimeOffset? utcNow = null) =>

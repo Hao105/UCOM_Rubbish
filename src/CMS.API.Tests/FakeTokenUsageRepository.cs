@@ -28,8 +28,8 @@ public class FakeTokenUsageRepository(IRowAuditWriter audit) : ITokenUsageReposi
 
         foreach (var row in rows)
         {
-            // Mirrors the SQL primary key (SessionId, UsageDate, Project, Model): a duplicate is a failed write.
-            if (sessions.Any(s => s.AuditKey() == row.AuditKey()))
+            // Mirrors the SQL primary key (UserId, SessionId, UsageDate, Project, Model): a duplicate is a failed write.
+            if (sessions.Any(s => s.SessionId == row.SessionId && Key(s) == Key(row)))
                 throw new InvalidOperationException("Violation of PRIMARY KEY constraint on TokenUsageSession.");
             sessions.Add(row);
             await audit.LogInsertAsync(null!, null, "TokenUsageSession", row);

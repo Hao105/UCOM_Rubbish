@@ -92,8 +92,7 @@ public class TokenUsageQueryTests : IDisposable
 
         var rows = await Query(new { userId = "carol" });
 
-        Assert.Equal(["carol"], rows.Select(r => r.UserId).Distinct().ToArray());
-        Assert.Equal(1, rows.Count);
+        Assert.Equal("carol", Assert.Single(rows).UserId);
     }
 
     [Fact]
@@ -113,8 +112,7 @@ public class TokenUsageQueryTests : IDisposable
 
         var rows = await Query(new { project = "portal" });
 
-        Assert.Equal(["portal"], rows.Select(r => r.Project).Distinct().ToArray());
-        Assert.Equal(1, rows.Count);
+        Assert.Equal("portal", Assert.Single(rows).Project);
     }
 
     [Fact]

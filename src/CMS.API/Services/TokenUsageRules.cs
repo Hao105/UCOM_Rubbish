@@ -6,23 +6,24 @@ namespace CMS.API.Services;
 public static class TokenUsageRules
 {
     /// <summary>
-    /// First batch-level violation, or null when the batch is valid. The message names the failing field.
+    /// First violation of a rule that needs the whole batch or the clock, or null when there is none. The message names
+    /// the failing field. Single-field rules (required, length, non-negative) are DataAnnotations on the request DTOs.
     /// </summary>
     public static string? FirstViolation(TokenUsageSubmitRequest request, DateOnly taipeiToday)
     {
         var earliest = taipeiToday.AddDays(-30);
         var latest = taipeiToday.AddDays(1);
-        if (string.IsNullOrWhiteSpace(request.SessionId)) return "SessionId is required";
-        if (request.Rows.Count == 0) return "Rows must contain at least one row";
+        // Compared as SQL Server's default collation compares the primary key: ignoring case and trailing spaces.
+        var seen = new HashSet<(DateOnly, string, string)>();
         for (var i = 0; i < request.Rows.Count; i++)
         {
             var row = request.Rows[i];
-            if (row.InputTokens < 0) return $"Rows[{i}].InputTokens must not be negative";
-            if (row.CacheWriteTokens < 0) return $"Rows[{i}].CacheWriteTokens must not be negative";
-            if (row.CacheReadTokens < 0) return $"Rows[{i}].CacheReadTokens must not be negative";
-            if (row.OutputTokens < 0) return $"Rows[{i}].OutputTokens must not be negative";
-            if (row.UsageDate < earliest || row.UsageDate > latest)
-                return $"Rows[{i}].UsageDate {row.UsageDate:yyyy-MM-dd} must be between {earliest:yyyy-MM-dd} and {latest:yyyy-MM-dd} (Taipei)";
+            if (row is null) return $"Rows[{i}] is required"; // a JSON null passes the DataAnnotations
+            var usageDate = row.UsageDate!.Value;
+            if (usageDate < earliest || usageDate > latest)
+                return $"Rows[{i}].UsageDate {usageDate:yyyy-MM-dd} must be between {earliest:yyyy-MM-dd} and {latest:yyyy-MM-dd} (Taipei)";
+            if (!seen.Add((usageDate, row.Project.Trim().ToUpperInvariant(), row.Model.Trim().ToUpperInvariant())))
+                return $"Rows[{i}] is a duplicate: UsageDate, Project and Model must be unique within Rows";
         }
         return null;
     }

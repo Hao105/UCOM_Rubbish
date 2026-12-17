@@ -1,13 +1,28 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace CMS.API.Models;
 
-/// <summary>One usage line of a submitted batch: one model, one Taipei usage date, one project.</summary>
+/// <summary>One usage line of a submitted batch: one model, one Taipei usage date, one project. Lengths match database/usage.sql.</summary>
 public class TokenUsageRowRequest
 {
-    public DateOnly UsageDate { get; set; }
+    [Required(ErrorMessage = "UsageDate is required")]
+    public DateOnly? UsageDate { get; set; }
+
+    [Required(ErrorMessage = "Project is required"), StringLength(200, ErrorMessage = "Project must be at most {1} characters")]
     public string Project { get; set; } = "";
+
+    [Required(ErrorMessage = "Model is required"), StringLength(100, ErrorMessage = "Model must be at most {1} characters")]
     public string Model { get; set; } = "";
+
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "InputTokens must not be negative")]
     public long InputTokens { get; set; }
+
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheWriteTokens must not be negative")]
     public long CacheWriteTokens { get; set; }
+
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheReadTokens must not be negative")]
     public long CacheReadTokens { get; set; }
+
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "OutputTokens must not be negative")]
     public long OutputTokens { get; set; }
 }
