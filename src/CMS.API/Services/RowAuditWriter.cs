@@ -42,7 +42,7 @@ public class RowAuditWriter(IHttpContextAccessor httpContextAccessor) : IRowAudi
         {
             TableName = RowAuditRules.Truncate(tableName, 50),
             UserName = RowAuditRules.ResolveUserName(httpContextAccessor.HttpContext?.User),
-            PrimaryKeyValues = RowAuditRules.Truncate(RowAuditRules.PrimaryKeyValue(entity), 100),
+            PrimaryKeyValues = RowAuditRules.Truncate(RowAuditRules.PrimaryKeyValue(entity), RowAuditRules.MaxPrimaryKeyLength),
             ActionType = actionType,
             ActionDesc = RowAuditRules.Truncate(actionDesc, RowAuditRules.MaxActionDescLength),
             DateTime = DateTime.Now,

@@ -1,0 +1,1 @@
+{"type":"assistant","sessionId":"sample-session","timestamp":"2026-03-01T16:50:00.000Z","isSidechain":true,"agentId":"a2","message":{"id":"msg_sub_2","model":"model-b","role":"assistant","usage":{"input_tokens":20,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":2}}}

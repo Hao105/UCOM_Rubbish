@@ -9,7 +9,9 @@ Applies to every entity, including ones scaffolded with `/crud`.
 **Writer** `Services/RowAuditWriter.cs` (`IRowAuditWriter`): `LogInsertAsync`, `LogUpdateAsync`, `LogDeleteAsync`, each taking `(conn, tx, tableName, entity)`. Pass the repository's own connection and transaction, so an audit row commits or rolls back with its change. Pure rules (reflection, diff, truncation, user name) are in `Services/RowAuditRules.cs`.
 
 **Rules**
-- `PrimaryKeyValues` = the entity's `Pkid` as a string.
+- `PrimaryKeyValues` = the entity's `Pkid` as a string. An entity with a composite key and no `Pkid` implements `IRowAuditKey` instead:
+  - `AuditKey()` joins the key columns with `|`, in primary key order, dates as `yyyy-MM-dd` and bits as `0` or `1`. `TokenUsageSession`: `UserId|SessionId|UsageDate|Project|Model|LongPrompt`. `TokenUsage`: `UserId|UsageDate|Project|Model`. `ModelPrice` (written only by the seed in `database/usage.sql`): `Model|EffectiveFrom|LongPrompt`.
+  - The column holds 100 characters. A longer key is stored as its first 83 characters, `#`, and the first 16 hex digits of the SHA-256 of the full key (UTF-8), so keys that differ only in the cut part stay distinct. To find a long key, compute the same value with `RowAuditRules.PrimaryKeyValue`.
 - `UserName` = JWT `userName` claim; `system` when there is no authenticated user.
 - `ActionDesc` for Insert and Delete = the first string property in declaration order (for example `Title`, `Name`, `RoleId`).
 - `RoleMenuItem` grants: the first string property is the computed `RoleMenuGrant.ActionDesc`, e.g. `Admin: 角色 AppRole`. Keep it first; `FirstStringValue_ForRoleMenuGrant_NamesTheRoleAndTheMenuItem` guards this, and `database/menu.sql` writes the same format.
@@ -20,6 +22,7 @@ Applies to every entity, including ones scaffolded with `/crud`.
 - Insert: insert, reload the row inside the transaction, `LogInsertAsync`, commit.
 - Update: load `before` inside the transaction (missing → `false`), update (0 rows → `false`), reload `after`, `LogUpdateAsync`, commit.
 - Delete: load `before`, delete (0 rows → `false`), `LogDeleteAsync`, commit.
+- Derived rows with no caller to return `false` to (the `TokenUsage` rollup): a 0-row update or delete throws, so the whole transaction rolls back.
 - A failing write (for example SQL 547) throws before commit, so no audit row survives.
 - The reload query must not select secret columns. AppUser's `SelectSql` omits `PasswordHash`, so the audit can never capture it.
 

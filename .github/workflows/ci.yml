@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet-tests:
+    name: .NET tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET (SDK from src/global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: src/global.json
+
+      # The API tests use in-memory fakes, so no database is needed.
+      - name: dotnet test
+        run: dotnet test src/CMS.sln
+
+  reporter-tests:
+    name: Usage reporter tests (Node 20)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: node --test
+        working-directory: tools/claude-usage-reporter
+        run: node --test
+
+  commit-trailers:
+    name: Claude co-author trailer on every commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Presence only: any Claude model name is accepted, because earlier commits carry other
+      # model names and must not be rewritten.
+      - name: Check trailers
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$BASE_REF"
+            range_base="origin/$base"
+            git fetch --no-tags origin "$base:refs/remotes/origin/$base"
+          else
+            # On push, check only the commits this push added, when the previous tip is known.
+            if [ -z "$EVENT_BEFORE" ] || [ "$EVENT_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              echo "No previous tip for this push; nothing to check."
+              exit 0
+            fi
+            range_base="$EVENT_BEFORE"
+          fi
+
+          fail=0
+          for sha in $(git rev-list --reverse --no-merges "$range_base..HEAD"); do
+            if ! grep -qE '^Co-Authored-By: Claude .* <noreply@anthropic\.com>$' <<< "$(git log -1 --format=%B "$sha")"; then
+              echo "::error::Commit $sha has no 'Co-Authored-By: Claude ... <noreply@anthropic.com>' trailer"
+              fail=1
+            fi
+          done
+          exit "$fail"

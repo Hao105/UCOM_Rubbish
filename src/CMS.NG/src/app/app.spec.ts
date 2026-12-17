@@ -22,6 +22,21 @@ const adminMenu: MenuNode[] = [
   },
 ];
 
+/** Menu the API returns for an Admin once the 用量 leaf is granted: 系統管理 with 角色 and 用量. */
+const adminUsageMenu: MenuNode[] = [
+  {
+    pkid: 1,
+    labelEn: 'Admin',
+    labelZh: '系統管理',
+    route: null,
+    icon: 'pi pi-shield',
+    children: [
+      { pkid: 2, labelEn: 'AppRole', labelZh: '角色', route: '/app-roles', icon: 'pi pi-id-card', children: [] },
+      { pkid: 3, labelEn: 'TokenUsage', labelZh: '用量', route: '/token-usage', icon: 'pi pi-chart-bar', children: [] },
+    ],
+  },
+];
+
 /** Menu the API returns for a non-Admin user: the Course and Home groups. */
 const userMenu: MenuNode[] = [
   {
@@ -91,6 +106,18 @@ describe('App', () => {
     const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
     expect(link.textContent).toContain('角色 AppRole');
     expect(link.getAttribute('href')).toBe('/app-roles');
+  });
+
+  it('shows the 系統管理 > 用量 TokenUsage entry to an Admin', () => {
+    const el = create(['Admin'], adminUsageMenu);
+    const links = Array.from(el.querySelectorAll('a.nav-item')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(links).toContain(['用量 TokenUsage', '/token-usage']);
+  });
+
+  it('hides the 用量 TokenUsage entry from a non-Admin user', () => {
+    const el = create(['User'], userMenu);
+    const hrefs = Array.from(el.querySelectorAll('a.nav-item')).map((a) => a.getAttribute('href'));
+    expect(hrefs).not.toContain('/token-usage');
   });
 
   it('shows only the groups and items the menu API returns for the user', () => {

@@ -11,6 +11,10 @@ namespace CMS.API.Tests;
 public class PublishStatusApiTests : IDisposable
 {
     private readonly FakePublishStatusRepository _repo = new();
+    private readonly FakeLookupRepository _lookups = new()
+    {
+        PublishStatuses = { new LookupItem { Pkid = 1, Label = "Draft" }, new LookupItem { Pkid = 2, Label = "Published" } },
+    };
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
@@ -20,6 +24,7 @@ public class PublishStatusApiTests : IDisposable
             b.ConfigureServices(s =>
             {
                 s.Replace(ServiceDescriptor.Singleton<IPublishStatusRepository>(_repo));
+                s.Replace(ServiceDescriptor.Singleton<ILookupRepository>(_lookups));
                 s.Replace(ServiceDescriptor.Scoped<IAuthRepository>(_ => new FakeAuthRepository()));
             }));
         var token = TestAuth.LoginAsync(_factory.CreateClient(), "alice", FakeAuthRepository.AlicePassword)
@@ -114,5 +119,8 @@ public class PublishStatusApiTests : IDisposable
     {
         var res = await _client.GetAsync("/api/lookups/publish-statuses");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var items = await res.Content.ReadFromJsonAsync<List<LookupItem>>();
+        Assert.NotNull(items);
+        Assert.Equal(new[] { (1, "Draft"), (2, "Published") }, items!.Select(i => (i.Pkid, i.Label)));
     }
 }
