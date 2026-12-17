@@ -48,20 +48,22 @@ When a Claude Code session on a developer's machine ends, a `SessionEnd` hook re
 
 - Submission endpoint: `POST` a batch containing a session ID and a list of rows. Each row has a usage date (`yyyy-MM-dd`, Taipei), project, model, input tokens, cache write tokens, cache read tokens and output tokens. Usage is authenticated with the developer's login JWT. The user ID is taken from the token claim and is never read from the body.
 - Success returns the number of rows stored and the total cost in USD. Errors: `400` with a message naming the failing field or model; `401` when the token is missing or expired.
+- Single-field rules are DataAnnotations, so their `400` is the standard validation problem body, with the field (for example `Rows[0].Project`) as the key in `errors`. The other rules return `{ message }`.
 - Query endpoint: admin role only. Filters: user, usage date from/to (inclusive), project. Returns the daily rollup rows.
-- Batch rules: at least one row; every count is a non-negative integer; session ID is required; each usage date falls between Taipei today minus 30 days and Taipei today plus 1 day inclusive; each model must have a price row effective on that date.
+- Batch rules: at least one row; every count is a non-negative integer; session ID is required; project and model are not blank; session ID, project and model are at most 100, 200 and 100 characters (the column lengths; surrounding spaces are trimmed); usage date, project and model are unique within the batch, ignoring case; each usage date falls between Taipei today minus 30 days and Taipei today plus 1 day inclusive; each model must have a price row effective on that date.
 
 ### Data model
 
 - **ModelPrice**: model name, effective-from date, and USD per million tokens for input, cache write, cache read and output. Price history is append-only: a new price is a new row with a later effective-from date.
-- **TokenUsageSession**: one row per session, usage date, project and model. Stores the input, cache write, cache read and output token counts separately, and cost in USD (decimal 12,6). Primary key: session ID, usage date, project, model.
-- **TokenUsage** (daily rollup): one row per user, usage date, project and model. Stores tokens in (the sum of input, cache write and cache read), cache write tokens, cache read tokens, tokens out, and cost in USD. Primary key: user ID, usage date, project, model.
+- **TokenUsageSession**: one row per user, session, usage date, project and model. Stores the input, cache write, cache read and output token counts separately, and cost in USD (decimal 12,6). Primary key: user ID, session ID, usage date, project, model.
+- **TokenUsage** (daily rollup): one row per user, usage date, project and model. Stores tokens in (the sum of input, cache write and cache read), cache write tokens, cache read tokens, tokens out, and cost in USD. Primary key: user ID, usage date, project, model. It can reach 1003 bytes, so it is nonclustered (limit 1700, against 900 for a clustered key); the clustered index is (usage date, user ID).
 - Cost per row = sum over the four token types of (count × price per million ÷ 1,000,000), using the price effective on the row's usage date.
 
 ### Write behaviour
 
 - A submission runs in one transaction: delete the session's existing contribution rows, insert the new rows, then recompute each affected daily row as the sum of all session contributions for that user, date, project and model.
 - Every insert and update writes a row audit entry in the same transaction, per the project's cross-cutting rule. This is a known volume consideration: each submission produces audit rows in proportion to the number of rows in the batch.
+- Submissions by the same user run one at a time: the transaction first takes an exclusive, transaction-owned `sp_getapplock` keyed by the user ID, before any read. This keeps the sums correct with `READ_COMMITTED_SNAPSHOT` on or off. A lock not granted within 15 seconds fails the request (`500`), and the client keeps the batch.
 - The daily row is a stored table, not a view, so reads are simple and the audit record reflects the stored change.
 
 ### Client behaviour

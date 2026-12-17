@@ -1,3 +1,4 @@
+using System.Data;
 using CMS.API.Data;
 using CMS.API.Models;
 using CMS.API.Services;
@@ -7,6 +8,8 @@ namespace CMS.API.Repositories;
 
 public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit) : ITokenUsageRepository
 {
+    private const int LockTimeoutMs = 15_000; // below the 30 s command timeout, so the return code is what reports it
+
     private const string SelectSessionSql = """
         SELECT SessionId, UserId, UsageDate, Project, Model,
                InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, CostUsd
@@ -14,9 +17,11 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         WHERE UserId = @UserId AND SessionId = @SessionId
         """;
 
+    private const string SelectSessionRowSql = $"{SelectSessionSql} AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model";
+
     private const string DeleteSessionSql = """
         DELETE FROM TokenUsageSession
-        WHERE SessionId = @SessionId AND UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
+        WHERE UserId = @UserId AND SessionId = @SessionId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
 
     private const string InsertSessionSql = """
@@ -97,20 +102,22 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         using var conn = db.Create();
         conn.Open();
         using var tx = conn.BeginTransaction();
+        await LockUserAsync(conn, tx, userId); // before any read: the sums below must see every earlier submission
 
         var earlier = (await conn.QueryAsync<TokenUsageSessionRow>(
             SelectSessionSql, new { UserId = userId, SessionId = sessionId }, tx)).ToList();
 
         foreach (var old in earlier)
         {
-            await conn.ExecuteAsync(DeleteSessionSql, old, tx);
+            EnsureOneRow(await conn.ExecuteAsync(DeleteSessionSql, old, tx), "delete", "TokenUsageSession");
             await audit.LogDeleteAsync(conn, tx, "TokenUsageSession", old);
         }
 
         foreach (var row in rows)
         {
             await conn.ExecuteAsync(InsertSessionSql, row, tx);
-            await audit.LogInsertAsync(conn, tx, "TokenUsageSession", row);
+            var inserted = await conn.QuerySingleAsync<TokenUsageSessionRow>(SelectSessionRowSql, row, tx);
+            await audit.LogInsertAsync(conn, tx, "TokenUsageSession", inserted);
         }
 
         var keys = earlier.Concat(rows).Select(r => (r.UserId, r.UsageDate, r.Project, r.Model)).Distinct();
@@ -124,13 +131,13 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
             {
                 if (before is not null)
                 {
-                    await conn.ExecuteAsync(DeleteDailySql, key, tx);
+                    EnsureOneRow(await conn.ExecuteAsync(DeleteDailySql, key, tx), "delete", "TokenUsage");
                     await audit.LogDeleteAsync(conn, tx, "TokenUsage", before);
                 }
                 continue;
             }
 
-            var after = new TokenUsageDailyRow
+            var rollup = new TokenUsageDailyRow
             {
                 UserId = u, UsageDate = usageDate, Project = project, Model = model,
                 TokensIn = sum.TokensIn, CacheWriteTokens = sum.CacheWriteTokens, CacheReadTokens = sum.CacheReadTokens,
@@ -139,16 +146,43 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
 
             if (before is null)
             {
-                await conn.ExecuteAsync(InsertDailySql, after, tx);
+                await conn.ExecuteAsync(InsertDailySql, rollup, tx);
+                var after = await conn.QuerySingleAsync<TokenUsageDailyRow>(SelectDailySql, key, tx);
                 await audit.LogInsertAsync(conn, tx, "TokenUsage", after);
             }
             else
             {
-                await conn.ExecuteAsync(UpdateDailySql, after, tx);
+                EnsureOneRow(await conn.ExecuteAsync(UpdateDailySql, rollup, tx), "update", "TokenUsage");
+                var after = await conn.QuerySingleAsync<TokenUsageDailyRow>(SelectDailySql, key, tx);
                 await audit.LogUpdateAsync(conn, tx, "TokenUsage", before, after);
             }
         }
 
         tx.Commit();
+    }
+
+    /// <summary>
+    /// Makes submissions by one user run one at a time. Held until the transaction ends. Under READ_COMMITTED_SNAPSHOT
+    /// readers do not block on writers, so row locks alone would let two submissions each miss the other's rows.
+    /// </summary>
+    private static async Task LockUserAsync(IDbConnection conn, IDbTransaction tx, string userId)
+    {
+        var p = new DynamicParameters();
+        // The resource name is compared case-sensitively, unlike UserId in the tables. 255 characters at most.
+        p.Add("Resource", $"TokenUsage:{userId.ToUpperInvariant()}", DbType.String, size: 255);
+        p.Add("LockMode", "Exclusive");
+        p.Add("LockOwner", "Transaction");
+        p.Add("LockTimeout", LockTimeoutMs);
+        p.Add("Result", dbType: DbType.Int32, direction: ParameterDirection.ReturnValue);
+        await conn.ExecuteAsync("sp_getapplock", p, tx, commandType: CommandType.StoredProcedure);
+
+        var result = p.Get<int>("Result"); // 0 or 1: granted; negative: timeout, cancelled, deadlock victim or error
+        if (result < 0) throw new InvalidOperationException($"sp_getapplock for a token usage submission failed with code {result}.");
+    }
+
+    /// <summary>The row was read under the user lock, so touching no row means the rollup can no longer be trusted: roll back.</summary>
+    private static void EnsureOneRow(int affected, string action, string table)
+    {
+        if (affected != 1) throw new InvalidOperationException($"Expected to {action} one {table} row but affected {affected}.");
     }
 }

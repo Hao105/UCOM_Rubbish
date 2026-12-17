@@ -20,14 +20,17 @@ CREATE TABLE [dbo].[ModelPrice](
 ) ON [PRIMARY]
 GO
 
+-- The primary keys of the two usage tables are NONCLUSTERED on purpose: they are up to 1203 and 1003 bytes, over the
+-- 900-byte limit of a clustered key but within the 1700 bytes allowed for a nonclustered one.
+
 /****** Object:  Table [dbo].[TokenUsageSession]    Script Date: 12/17/2026 ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 CREATE TABLE [dbo].[TokenUsageSession](
-	[SessionId] [nvarchar](100) NOT NULL,
 	[UserId] [nvarchar](200) NOT NULL,
+	[SessionId] [nvarchar](100) NOT NULL,
 	[UsageDate] [date] NOT NULL,
 	[Project] [nvarchar](200) NOT NULL,
 	[Model] [nvarchar](100) NOT NULL,
@@ -36,13 +39,21 @@ CREATE TABLE [dbo].[TokenUsageSession](
 	[CacheReadTokens] [bigint] NOT NULL,
 	[OutputTokens] [bigint] NOT NULL,
 	[CostUsd] [decimal](12, 6) NOT NULL,
- CONSTRAINT [PK_TokenUsageSession] PRIMARY KEY CLUSTERED
+ CONSTRAINT [PK_TokenUsageSession] PRIMARY KEY NONCLUSTERED
 (
+	[UserId] ASC,
 	[SessionId] ASC,
 	[UsageDate] ASC,
 	[Project] ASC,
 	[Model] ASC
 )
+) ON [PRIMARY]
+GO
+-- Supports the daily sum: one user's rows for one date, project and model (the last two are filtered within the date).
+CREATE CLUSTERED INDEX [IX_TokenUsageSession_UserId_UsageDate] ON [dbo].[TokenUsageSession]
+(
+	[UserId] ASC,
+	[UsageDate] ASC
 ) ON [PRIMARY]
 GO
 
@@ -61,12 +72,19 @@ CREATE TABLE [dbo].[TokenUsage](
 	[CacheReadTokens] [bigint] NOT NULL,
 	[TokensOut] [bigint] NOT NULL,
 	[CostUsd] [decimal](12, 6) NOT NULL,
- CONSTRAINT [PK_TokenUsage] PRIMARY KEY CLUSTERED
+ CONSTRAINT [PK_TokenUsage] PRIMARY KEY NONCLUSTERED
 (
 	[UserId] ASC,
 	[UsageDate] ASC,
 	[Project] ASC,
 	[Model] ASC
 )
+) ON [PRIMARY]
+GO
+-- Supports the admin query: a date range, ordered by date and user.
+CREATE CLUSTERED INDEX [IX_TokenUsage_UsageDate_UserId] ON [dbo].[TokenUsage]
+(
+	[UsageDate] ASC,
+	[UserId] ASC
 ) ON [PRIMARY]
 GO

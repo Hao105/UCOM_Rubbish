@@ -7,7 +7,7 @@
 
 | Item | Detail |
 |------|--------|
-| Primary Key | Composite: `SessionId`, `UsageDate`, `Project`, `Model` (no IDENTITY pkid) |
+| Primary Key | Composite, nonclustered: `UserId`, `SessionId`, `UsageDate`, `Project`, `Model` (no IDENTITY pkid). The same session ID under two users is two independent sessions |
 | Foreign Keys | None (`UserId` is a plain value taken from the token; `Model` matches `ModelPrice.Model` by application lookup, not a FK) |
 | Required Fields | `SessionId`, `UserId`, `UsageDate`, `Project`, `Model`, `InputTokens`, `CacheWriteTokens`, `CacheReadTokens`, `OutputTokens`, `CostUsd` |
 | N-N Relationships | N/A |
@@ -24,8 +24,8 @@
 
 ### Chinese Column Names
 
-- SessionId: 工作階段代碼
 - UserId: 使用者代碼
+- SessionId: 工作階段代碼
 - UsageDate: 用量日期
 - Project: 專案名稱
 - Model: 模型名稱
@@ -40,8 +40,8 @@
 ## Required Fields
 
 Required (NOT NULL):
-- SessionId (nvarchar(100))
 - UserId (nvarchar(200))
+- SessionId (nvarchar(100))
 - UsageDate (date)
 - Project (nvarchar(200))
 - Model (nvarchar(100))
@@ -89,7 +89,7 @@ Written through the batch submission endpoint defined in `spec/usage/TokenUsage.
 
 ### Write rule
 
-- For a submission, delete all rows with the same `SessionId`, then insert the new rows, in one transaction.
+- For a submission, take the per-user lock (see `TokenUsage.md`, Write behaviour), delete all rows with the same `UserId` and `SessionId`, then insert the new rows, in one transaction.
 - Every insert and delete writes a row audit entry in the same transaction.
 
 ### SQL — SELECT
@@ -103,6 +103,11 @@ Writable columns: all required fields above. No computed columns.
 ### SQL — UPDATE
 
 Not used. Changes happen by delete and re-insert within a submission.
+
+### Indexes
+
+- The primary key can reach 1203 bytes, over the 900-byte limit of a clustered key, so it is nonclustered (limit 1700).
+- The clustered index is (`UserId`, `UsageDate`), which supports the daily sum.
 
 ### Special Column Notes
 
