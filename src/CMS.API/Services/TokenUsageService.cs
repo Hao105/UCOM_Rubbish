@@ -17,8 +17,6 @@ public sealed record TokenUsagePriceNotFound(string Model, DateOnly UsageDate) :
 /// <summary>Prices a submitted batch and stores it. The user comes from the caller (the JWT claim), never the body.</summary>
 public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository repo, TimeProvider clock)
 {
-    public Task<IEnumerable<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageDailyQuery query) => repo.QueryDailyAsync(query);
-
     public async Task<TokenUsageSubmitResult> SubmitAsync(string userId, TokenUsageSubmitRequest request)
     {
         var today = TokenUsageRules.TaipeiDate(clock.GetUtcNow());

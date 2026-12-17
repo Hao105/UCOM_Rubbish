@@ -1,4 +1,4 @@
-/** One row of the admin daily rollup (GET-shaped response of POST api/token-usage/query). */
+/** One row of the admin daily rollup, as returned by POST api/token-usage/query. */
 export interface TokenUsageDailyRow {
   userId: string;
   usageDate: string;
