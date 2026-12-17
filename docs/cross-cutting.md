@@ -12,6 +12,7 @@ Applies to every entity, including ones scaffolded with `/crud`.
 - `PrimaryKeyValues` = the entity's `Pkid` as a string.
 - `UserName` = JWT `userName` claim; `system` when there is no authenticated user.
 - `ActionDesc` for Insert and Delete = the first string property in declaration order (for example `Title`, `Name`, `RoleId`).
+- `RoleMenuItem` grants: the first string property is the computed `RoleMenuGrant.ActionDesc`, e.g. `Admin: 角色 AppRole`. Keep it first; `FirstStringValue_ForRoleMenuGrant_NamesTheRoleAndTheMenuItem` guards this, and `database/menu.sql` writes the same format.
 - `ActionDesc` for Update = comma-separated names of changed scalar properties. Collections (n-n lists) are skipped. No change means no row.
 - `ActionDesc` is truncated to 1000 characters.
 
@@ -28,6 +29,7 @@ Applies to every entity, including ones scaffolded with `/crud`.
 - Inputs: `tableName` (required) and `pkid`. Pass `0`, `null` or `undefined` for an unsaved record: no request is made and it shows "no history".
 - Shows the latest change inline. Clicking opens a `p-dialog` with the full trail.
 - Place it as the first child of the page's `.actions` div (the header toolbar in this codebase; there is no `p-toolbar`).
+- Exception: the Menu authorization page has no badge. It is keyed by role and edits many `RoleMenuItem` rows, so there is no single `pkid` to show. Its inserts and deletes are still audited under `TableName = 'RoleMenuItem'`.
 - Page specs must provide `provideRowAuditStub()` from `row-audit-badge.test-helpers.ts`, because the badge needs `RowAuditService`.
 
 ## Error handling
