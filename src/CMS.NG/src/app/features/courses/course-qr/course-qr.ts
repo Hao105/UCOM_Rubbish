@@ -24,7 +24,11 @@ export class CourseQr implements OnChanges {
   readonly url = computed(() => coursePublicUrl(this.pkid(), this.courseId()));
   readonly dataUrl = signal<string | null>(null);
 
-  async ngOnChanges(): Promise<void> {
+  ngOnChanges(): void {
+    this.render().catch((err: unknown) => console.error(err));
+  }
+
+  private async render(): Promise<void> {
     this.dataUrl.set(await QRCode.toDataURL(this.url(), { width: 180, margin: 1 }));
   }
 
