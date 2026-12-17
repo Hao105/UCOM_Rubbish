@@ -18,28 +18,17 @@ Reports the token usage of each Claude Code session to the CMS API when the sess
    node <repo>/tools/claude-usage-reporter/src/login.js
    ```
 
-3. Add the hook to your user settings, `~/.claude/settings.json`, with the full path to your checkout:
+3. Nothing to add for the hook: `.claude/settings.json` in the repo already registers the `SessionEnd` hook, so every session that ends in this project reports. Do not also add it to `~/.claude/settings.json`, or each session is reported twice (the server ignores the repeat, but the queue grows).
 
-   ```json
-   {
-     "hooks": {
-       "SessionEnd": [
-         {
-           "hooks": [
-             {
-               "type": "command",
-               "command": "node",
-               "args": ["C:/path/to/repo/tools/claude-usage-reporter/src/session-end-hook.js"],
-               "timeout": 10
-             }
-           ]
-         }
-       ]
-     }
-   }
-   ```
+   `SessionEnd` hooks get 1.5 seconds by default. The hook normally needs much less; the `timeout` in `.claude/settings.json` gives a slow machine more room.
 
-   `SessionEnd` hooks get 1.5 seconds by default. The hook normally needs much less, and `timeout` gives a slow machine more room.
+## Check a transcript without sending it
+
+```
+node <repo>/tools/claude-usage-reporter/src/dry-run.js <transcript.jsonl> [cwd]
+```
+
+Prints the batch the hook would queue (session ID and one row per date, model and long-prompt flag). Nothing is queued, sent or logged in, and no config is needed. `test/fixtures/sample-session.jsonl` is a fixture with two models and a repeated message ID.
 
 ## When something goes wrong
 
