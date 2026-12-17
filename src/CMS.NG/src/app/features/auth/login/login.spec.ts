@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
@@ -15,6 +16,7 @@ describe('Login', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     auth = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
+    Object.assign(auth, { passwordChangePending: signal(false) });
     await TestBed.configureTestingModule({
       imports: [Login],
       providers: [provideRouter([]), provideNoopAnimations(), { provide: AuthService, useValue: auth }],

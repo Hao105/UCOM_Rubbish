@@ -1,7 +1,8 @@
 # Auth conventions (backend + Angular)
 
 ## Backend
-- Login: `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, accessToken }`. Failure → `401 { message: "invalid credentials" }`; never say which check failed.
+- Login: `POST /api/Auth/login` `{ userId, password }` → `{ userId, userName, mustChangePassword, accessToken }`. Failure → `401 { message: "invalid credentials" }`; never say which check failed.
+- Default password: if the password matches `defaultPassword`, login still returns 200 but `mustChangePassword: true` and a restricted token (`pwd_change_required = "true"`, 15 min, no `role` claims). The global `NoPendingPasswordChangeRequirement` (in `DefaultPolicy` and `FallbackPolicy`) returns 403 for that token everywhere except endpoints marked `[AllowPendingPasswordChange]` (only change-password). Detection is at login, so an Admin reset takes effect at the next login; an already-issued normal token stays valid until it expires (24 h). See `spec/custom/MustChangePassword/MustChangePassword.spec.md`.
 - `AppUser.UserId` matches exactly (ordinal re-check in C#; SQL collation is case-insensitive). `IsActive = 1` required.
 - `AppUser.PasswordHash` = uppercase hex SHA256 of the UTF-8 password (`Services/PasswordHasher.cs`).
 - JWT key: SysConfig `configKey = 'appConfig'`, JSON property `symmetricSecurityKey`, read at runtime via `IAppConfigProvider`. Never hard-code. The same JSON gives `defaultPassword` (`AppConfig.DefaultPasswordHash()`).
@@ -13,7 +14,7 @@
 | Endpoint | Who | Behaviour |
 |---|---|---|
 | `PUT api/Auth/profile` `{ userName }` | any signed-in user | updates the JWT's `userId` only (body `userId` ignored); trimmed, required |
-| `POST api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }` | any signed-in user | order: current → policy (`PasswordPolicy.cs`) → confirm match; sets hash + `PasswordUpdatedTime = DateTime.Now`; 204 |
+| `POST api/Auth/change-password` `{ currentPassword, newPassword, confirmNewPassword }` | any signed-in user, including a pending password change | order: current → policy (`PasswordPolicy.cs`) → confirm match → not the current password → not the default password; sets hash + `PasswordUpdatedTime = DateTime.Now`; 200 with a normal `LoginResponse` (new token) |
 | `POST api/Auth/reset-password` `{ userId }` | **Admin** (`[Authorize(Roles = "Admin")]`) | hash = SHA256(defaultPassword); `PasswordUpdatedTime = now`; 204 / 404; 403 for others |
 | `api/app-users/*` | **Admin** (class-level) | AppUser CRUD; create stores SHA256(defaultPassword); update never writes the hash |
 

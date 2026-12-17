@@ -163,7 +163,7 @@ export class FeaturedPromoItemForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: `${request.scheduleOn} 時段 ${request.slot}` });
-        this.router.navigate(['/featured-promo-items']);
+        this.router.navigate(['/featured-promo-items']).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -174,7 +174,7 @@ export class FeaturedPromoItemForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/featured-promo-items']);
+    this.router.navigate(['/featured-promo-items']).catch((err: unknown) => console.error(err));
   }
 
   private patchFields(item: FeaturedPromoItem): void {

@@ -20,6 +20,8 @@ export class App {
   protected readonly appName = 'CMS';
   protected readonly collapsed = signal(false);
   protected readonly isAuthenticated = this.auth.isAuthenticated;
+  /** Sidebar, header and menu load only when fully signed in, not while a password change is pending. */
+  protected readonly shellVisible = computed(() => this.isAuthenticated() && !this.auth.passwordChangePending());
   protected readonly userName = computed(() => this.auth.profile()?.userName ?? '');
 
   /** Sidebar tree for the signed-in user, loaded from GET /api/menu/me. Empty while signed out. */
@@ -37,7 +39,7 @@ export class App {
   private readonly menuLoader = effect(() => {
     this.menuRequest?.unsubscribe();
     this.menuRequest = undefined;
-    if (this.isAuthenticated()) {
+    if (this.shellVisible()) {
       this.menuStatus.set('loading');
       this.menuRequest = this.menuService.me().subscribe({
         next: (tree) => {
@@ -78,6 +80,6 @@ export class App {
 
   protected logout(): void {
     this.auth.logout();
-    this.router.navigateByUrl('/login');
+    this.router.navigateByUrl('/login').catch((err: unknown) => console.error(err));
   }
 }

@@ -127,7 +127,7 @@ export class MenuItemForm implements OnInit {
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.labelEn });
-        this.router.navigate(['/menu-items']);
+        this.router.navigate(['/menu-items']).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -138,6 +138,6 @@ export class MenuItemForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/menu-items']);
+    this.router.navigate(['/menu-items']).catch((err: unknown) => console.error(err));
   }
 }

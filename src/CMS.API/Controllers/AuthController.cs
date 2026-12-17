@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CMS.API.Authorization;
 using CMS.API.Models;
 using CMS.API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -34,22 +35,35 @@ public class AuthController(IAuthService auth) : ControllerBase
             : NotFound();
     }
 
-    /// <summary>Changes the signed-in user's own password. The target row is the JWT's userId.</summary>
+    /// <summary>
+    /// Changes the signed-in user's own password. The target row is the JWT's userId.
+    /// Allowed even with a pending password change. On success returns a normal session token, so the user
+    /// does not have to sign in again.
+    /// </summary>
     [HttpPost("change-password")]
-    public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    [AllowPendingPasswordChange]
+    public async Task<ActionResult<LoginResponse>> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         var userId = User.FindFirstValue(AuthClaims.UserId);
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
-        return await auth.ChangePasswordAsync(userId, request) switch
+        var result = await auth.ChangePasswordAsync(userId, request);
+        if (result is not PasswordChangeResult.Changed)
         {
-            PasswordChangeResult.Changed => NoContent(),
-            PasswordChangeResult.UserNotFound => NotFound(),
-            PasswordChangeResult.CurrentPasswordIncorrect => BadRequest(new { message = "current password is incorrect" }),
-            PasswordChangeResult.WeakNewPassword => BadRequest(new { message = PasswordPolicy.Message }),
-            PasswordChangeResult.ConfirmationMismatch => BadRequest(new { message = "new password and confirmation do not match" }),
-            _ => BadRequest(),
-        };
+            return result switch
+            {
+                PasswordChangeResult.UserNotFound => NotFound(),
+                PasswordChangeResult.CurrentPasswordIncorrect => BadRequest(new { message = "current password is incorrect" }),
+                PasswordChangeResult.WeakNewPassword => BadRequest(new { message = PasswordPolicy.Message }),
+                PasswordChangeResult.ConfirmationMismatch => BadRequest(new { message = "new password and confirmation do not match" }),
+                PasswordChangeResult.SameAsCurrent => BadRequest(new { message = "new password must be different from the current password" }),
+                PasswordChangeResult.IsDefaultPassword => BadRequest(new { message = "new password must not be the default password" }),
+                _ => BadRequest(),
+            };
+        }
+
+        var session = await auth.IssueSessionAsync(userId);
+        return session is null ? NotFound() : Ok(session);
     }
 
     /// <summary>Admin only: resets another user's password to the system default. Returns only 204/404.</summary>

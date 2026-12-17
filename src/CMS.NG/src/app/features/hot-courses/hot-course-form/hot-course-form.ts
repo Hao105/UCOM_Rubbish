@@ -91,7 +91,7 @@ export class HotCourseForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: this.courseLabel(request.coursePkid) });
         const pkid = this.isEdit ? request.pkid : (res as { pkid: number }).pkid;
-        this.router.navigate(['/hot-courses', pkid]);
+        this.router.navigate(['/hot-courses', pkid]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -101,7 +101,7 @@ export class HotCourseForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/hot-courses', this.id()] : ['/hot-courses']);
+    this.router.navigate(this.isEdit ? ['/hot-courses', this.id()] : ['/hot-courses']).catch((err: unknown) => console.error(err));
   }
 
   private courseLabel(pkid: number): string {

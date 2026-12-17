@@ -13,12 +13,16 @@ public static class AuthClaims
     public const string UserId = "userId";
     public const string UserName = "userName";
     public const string Role = "role";
+    /// <summary>Present (value "true") only on the restricted token of a user who still has the default password.</summary>
+    public const string PasswordChangeRequired = "pwd_change_required";
 }
 
 public interface IAuthService
 {
     /// <returns>null when credentials are invalid (unknown / inactive user or wrong password).</returns>
     Task<LoginResponse?> LoginAsync(LoginRequest request);
+    /// <summary>A normal session token for an active user (no pending password change). null when no active user matches.</summary>
+    Task<LoginResponse?> IssueSessionAsync(string userId);
     /// <returns>false when no active user has the given UserId.</returns>
     Task<bool> UpdateUserNameAsync(string userId, string userName);
     Task<PasswordChangeResult> ChangePasswordAsync(string userId, ChangePasswordRequest request);
@@ -33,16 +37,23 @@ public enum PasswordChangeResult
     CurrentPasswordIncorrect,
     WeakNewPassword,
     ConfirmationMismatch,
+    SameAsCurrent,
+    IsDefaultPassword,
 }
 
 public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : IAuthService
 {
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(24);
+    /// <summary>Short-lived: the token can only be used to change the password.</summary>
+    public static readonly TimeSpan PendingPasswordChangeLifetime = TimeSpan.FromMinutes(15);
 
     public Task<bool> UpdateUserNameAsync(string userId, string userName) =>
         repo.UpdateUserNameAsync(userId, userName);
 
-    /// <summary>Order: verify the current password, then new-password complexity, then confirmation match.</summary>
+    /// <summary>
+    /// Order: current password, then new-password complexity, then confirmation match, then the new password
+    /// must differ from the current one and from the default password.
+    /// </summary>
     public async Task<PasswordChangeResult> ChangePasswordAsync(string userId, ChangePasswordRequest request)
     {
         var user = await repo.FindActiveUserAsync(userId);
@@ -53,9 +64,29 @@ public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : I
             return PasswordChangeResult.WeakNewPassword;
         if (request.NewPassword != request.ConfirmNewPassword)
             return PasswordChangeResult.ConfirmationMismatch;
+        if (PasswordHasher.Matches(request.NewPassword, user.PasswordHash))
+            return PasswordChangeResult.SameAsCurrent;
+        var defaultHash = (await appConfig.GetAsync()).DefaultPasswordHash();
+        if (PasswordHasher.Matches(request.NewPassword, defaultHash))
+            return PasswordChangeResult.IsDefaultPassword;
 
         var updated = await repo.UpdatePasswordAsync(userId, PasswordHasher.Hash(request.NewPassword), DateTime.Now);
         return updated ? PasswordChangeResult.Changed : PasswordChangeResult.UserNotFound;
+    }
+
+    public async Task<LoginResponse?> IssueSessionAsync(string userId)
+    {
+        var user = await repo.FindActiveUserAsync(userId);
+        if (user is null) return null;
+
+        var roles = await repo.GetRoleIdsAsync(user.UserId);
+        var config = await appConfig.GetAsync();
+        return new LoginResponse
+        {
+            UserId = user.UserId,
+            UserName = user.UserName,
+            AccessToken = IssueToken(BaseClaims(user), roles, config.SymmetricSecurityKey, TokenLifetime),
+        };
     }
     public async Task<bool> ResetPasswordAsync(string userId)
     {
@@ -72,33 +103,48 @@ public class AuthService(IAuthRepository repo, IAppConfigProvider appConfig) : I
         if (!PasswordHasher.Matches(request.Password, user.PasswordHash))
             return null;
 
-        var roles = await repo.GetRoleIdsAsync(user.UserId);
         var config = await appConfig.GetAsync();
 
+        // Signed in with the default password: the only thing this token may do is change it. Roles are left out.
+        if (PasswordHasher.Matches(request.Password, config.DefaultPasswordHash()))
+        {
+            var pendingClaims = BaseClaims(user);
+            pendingClaims.Add(new Claim(AuthClaims.PasswordChangeRequired, "true"));
+            return new LoginResponse
+            {
+                UserId = user.UserId,
+                UserName = user.UserName,
+                MustChangePassword = true,
+                AccessToken = IssueToken(pendingClaims, [], config.SymmetricSecurityKey, PendingPasswordChangeLifetime),
+            };
+        }
+
+        var roles = await repo.GetRoleIdsAsync(user.UserId);
         return new LoginResponse
         {
             UserId = user.UserId,
             UserName = user.UserName,
-            AccessToken = IssueToken(user, roles, config),
+            AccessToken = IssueToken(BaseClaims(user), roles, config.SymmetricSecurityKey, TokenLifetime),
         };
     }
 
-    private static string IssueToken(AuthUser user, IEnumerable<string> roleIds, AppConfig config)
+    private static List<Claim> BaseClaims(AuthUser user) =>
+    [
+        new(JwtRegisteredClaimNames.Sub, user.UserId),
+        new(AuthClaims.UserId, user.UserId),
+        new(AuthClaims.UserName, user.UserName),
+    ];
+
+    private static string IssueToken(List<Claim> claims, IEnumerable<string> roleIds, string signingKey, TimeSpan lifetime)
     {
-        var claims = new List<Claim>
-        {
-            new(JwtRegisteredClaimNames.Sub, user.UserId),
-            new(AuthClaims.UserId, user.UserId),
-            new(AuthClaims.UserName, user.UserName),
-        };
         claims.AddRange(roleIds.Select(r => new Claim(AuthClaims.Role, r)));
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config.SymmetricSecurityKey));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
         var now = DateTime.UtcNow;
         var token = new JwtSecurityToken(
             claims: claims,
             notBefore: now,
-            expires: now.Add(TokenLifetime),
+            expires: now.Add(lifetime),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
         return new JwtSecurityTokenHandler().WriteToken(token);

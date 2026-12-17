@@ -145,7 +145,7 @@ export class CourseForm implements OnInit {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: request.title });
         const pkid = this.isEdit ? this.pkid : (res as { pkid: number }).pkid;
-        this.router.navigate(['/courses', pkid]);
+        this.router.navigate(['/courses', pkid]).catch((err: unknown) => console.error(err));
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -156,7 +156,7 @@ export class CourseForm implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(this.isEdit ? ['/courses', this.id()] : ['/courses']);
+    this.router.navigate(this.isEdit ? ['/courses', this.id()] : ['/courses']).catch((err: unknown) => console.error(err));
   }
 
   private setLookups(l: { partners: LookupItem[]; courseGroups: LookupItem[]; publishStatuses: LookupItem[]; jobCategories: LookupItem[] }): void {

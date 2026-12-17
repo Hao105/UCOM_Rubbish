@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
@@ -21,6 +22,7 @@ public class MenuItemRequest
     [StringLength(100)]
     public string? Icon { get; set; }
 
+    [JsonRequired]
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;
