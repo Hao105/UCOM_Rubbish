@@ -38,7 +38,7 @@ public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository re
             });
         }
 
-        await repo.SaveBatchAsync(rows);
+        await repo.ReplaceSessionAsync(userId, request.SessionId, rows);
         return new TokenUsageSubmitted(rows.Count, rows.Sum(r => r.CostUsd));
     }
 }

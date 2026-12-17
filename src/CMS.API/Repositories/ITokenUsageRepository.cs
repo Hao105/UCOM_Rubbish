@@ -5,8 +5,9 @@ namespace CMS.API.Repositories;
 public interface ITokenUsageRepository
 {
     /// <summary>
-    /// Stores the priced session rows and recomputes the affected daily rollup rows, in one transaction,
-    /// writing a RowAudit entry for every insert and update.
+    /// Replaces one session's contribution in one transaction: deletes that user's earlier rows for the session,
+    /// inserts the new rows, then recomputes every affected daily row. Writes a RowAudit entry for every insert,
+    /// update and delete. A failure rolls back the whole replacement.
     /// </summary>
-    Task SaveBatchAsync(IReadOnlyList<TokenUsageSessionRow> rows);
+    Task ReplaceSessionAsync(string userId, string sessionId, IReadOnlyList<TokenUsageSessionRow> rows);
 }

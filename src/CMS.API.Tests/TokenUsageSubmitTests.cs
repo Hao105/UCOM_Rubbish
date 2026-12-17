@@ -12,6 +12,7 @@ namespace CMS.API.Tests;
 public class TokenUsageSubmitTests : IDisposable
 {
     private const string Sonnet = "claude-sonnet-4";
+    private const string Haiku = "claude-haiku-4";
 
     private readonly FakeRowAuditWriter _audit = new();
     private readonly FakeTokenUsageRepository _usage;
@@ -143,6 +144,101 @@ public class TokenUsageSubmitTests : IDisposable
         Assert.Equal(
             [("Insert", "TokenUsageSession"), ("Update", "TokenUsage")],
             _audit.Entries.Select(e => (e.Action, e.Table)).ToArray());
+    }
+
+    [Fact]
+    public async Task ResubmittingTheSameSession_ReplacesItsEarlierFigures_AndDoesNotDoubleCount()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 2_000_000)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        // Session 1 now contributes 2e6 * 3 = 6 USD only; the earlier 3 USD is removed, not added.
+        Assert.Equal(6m, Assert.Single(_usage.Sessions).CostUsd);
+        var daily = Assert.Single(_usage.Daily);
+        Assert.Equal(2_000_000, daily.TokensIn);
+        Assert.Equal(6m, daily.CostUsd);
+    }
+
+    [Fact]
+    public async Task ResubmittingWithAModelRemoved_RemovesThatModelsDailyRow()
+    {
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Haiku, input: 1_000_000)));
+
+        var daily = Assert.Single(_usage.Daily);
+        Assert.Equal(Haiku, daily.Model);
+        Assert.Equal(1m, daily.CostUsd);
+    }
+
+    [Fact]
+    public async Task OneBatchWithTwoUsageDates_WritesTwoSetsOfDailyRows()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 1_000_000),
+            Row("2026-06-02", Sonnet, input: 2_000_000)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(2, _usage.Daily.Count);
+        Assert.Equal(3m, _usage.Daily.Single(d => d.UsageDate == new DateOnly(2026, 6, 1)).CostUsd);
+        Assert.Equal(6m, _usage.Daily.Single(d => d.UsageDate == new DateOnly(2026, 6, 2)).CostUsd);
+    }
+
+    [Fact]
+    public async Task OneBatchWithSeveralModels_PricesAndRollsUpEachModelSeparately()
+    {
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 1_000_000),
+            Row("2026-06-01", Haiku, input: 4_000_000)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(7m, (await res.Content.ReadFromJsonAsync<TokenUsageSubmitResponse>())!.TotalCostUsd);
+        Assert.Equal(2, _usage.Daily.Count);
+        Assert.Equal(3m, _usage.Daily.Single(d => d.Model == Sonnet).CostUsd);
+        Assert.Equal(4m, _usage.Daily.Single(d => d.Model == Haiku).CostUsd);
+    }
+
+    [Fact]
+    public async Task ResubmissionAuditsTheSessionDeleteAndInsertAndTheDailyUpdate()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+        _audit.Entries.Clear();
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 2_000_000)));
+
+        Assert.Equal(
+            [("Delete", "TokenUsageSession"), ("Insert", "TokenUsageSession"), ("Update", "TokenUsage")],
+            _audit.Entries.Select(e => (e.Action, e.Table)).ToArray());
+    }
+
+    [Fact]
+    public async Task FailureMidTransaction_RollsBackTheWholeBatch_LeavingEarlierFiguresIntact()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+        _audit.FailOnTable = "TokenUsage";
+
+        // Session 2 adds to the same daily key; its daily update fails after its session row was written.
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-2", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, res.StatusCode);
+        Assert.Equal("session-1", Assert.Single(_usage.Sessions).SessionId);
+        Assert.Equal(3m, Assert.Single(_usage.Daily).CostUsd);
     }
 
     /// <summary>A factory with the fakes wired in, so no database is touched. Each factory gets its own fake state.</summary>

@@ -7,6 +7,18 @@ namespace CMS.API.Repositories;
 
 public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit) : ITokenUsageRepository
 {
+    private const string SelectSessionSql = """
+        SELECT SessionId, UserId, UsageDate, Project, Model,
+               InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, CostUsd
+        FROM TokenUsageSession
+        WHERE UserId = @UserId AND SessionId = @SessionId
+        """;
+
+    private const string DeleteSessionSql = """
+        DELETE FROM TokenUsageSession
+        WHERE SessionId = @SessionId AND UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
+        """;
+
     private const string InsertSessionSql = """
         INSERT INTO TokenUsageSession (SessionId, UserId, UsageDate, Project, Model,
             InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, CostUsd)
@@ -19,7 +31,8 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
                COALESCE(SUM(CacheWriteTokens), 0) AS CacheWriteTokens,
                COALESCE(SUM(CacheReadTokens), 0) AS CacheReadTokens,
                COALESCE(SUM(OutputTokens), 0) AS TokensOut,
-               COALESCE(SUM(CostUsd), 0) AS CostUsd
+               COALESCE(SUM(CostUsd), 0) AS CostUsd,
+               COUNT(*) AS Contributions
         FROM TokenUsageSession
         WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
@@ -42,11 +55,35 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
 
-    public async Task SaveBatchAsync(IReadOnlyList<TokenUsageSessionRow> rows)
+    private const string DeleteDailySql = """
+        DELETE FROM TokenUsage
+        WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
+        """;
+
+    private sealed class DailySum
+    {
+        public long TokensIn { get; set; }
+        public long CacheWriteTokens { get; set; }
+        public long CacheReadTokens { get; set; }
+        public long TokensOut { get; set; }
+        public decimal CostUsd { get; set; }
+        public int Contributions { get; set; }
+    }
+
+    public async Task ReplaceSessionAsync(string userId, string sessionId, IReadOnlyList<TokenUsageSessionRow> rows)
     {
         using var conn = db.Create();
         conn.Open();
         using var tx = conn.BeginTransaction();
+
+        var earlier = (await conn.QueryAsync<TokenUsageSessionRow>(
+            SelectSessionSql, new { UserId = userId, SessionId = sessionId }, tx)).ToList();
+
+        foreach (var old in earlier)
+        {
+            await conn.ExecuteAsync(DeleteSessionSql, old, tx);
+            await audit.LogDeleteAsync(conn, tx, "TokenUsageSession", old);
+        }
 
         foreach (var row in rows)
         {
@@ -54,19 +91,30 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
             await audit.LogInsertAsync(conn, tx, "TokenUsageSession", row);
         }
 
-        var keys = rows.Select(r => (r.UserId, r.UsageDate, r.Project, r.Model)).Distinct();
-        foreach (var (userId, usageDate, project, model) in keys)
+        var keys = earlier.Concat(rows).Select(r => (r.UserId, r.UsageDate, r.Project, r.Model)).Distinct();
+        foreach (var (u, usageDate, project, model) in keys)
         {
-            var key = new { UserId = userId, UsageDate = usageDate, Project = project, Model = model };
-            var sum = await conn.QuerySingleAsync<TokenUsageDailyRow>(SumSql, key, tx);
+            var key = new { UserId = u, UsageDate = usageDate, Project = project, Model = model };
+            var sum = await conn.QuerySingleAsync<DailySum>(SumSql, key, tx);
+            var before = await conn.QuerySingleOrDefaultAsync<TokenUsageDailyRow>(SelectDailySql, key, tx);
+
+            if (sum.Contributions == 0)
+            {
+                if (before is not null)
+                {
+                    await conn.ExecuteAsync(DeleteDailySql, key, tx);
+                    await audit.LogDeleteAsync(conn, tx, "TokenUsage", before);
+                }
+                continue;
+            }
+
             var after = new TokenUsageDailyRow
             {
-                UserId = userId, UsageDate = usageDate, Project = project, Model = model,
+                UserId = u, UsageDate = usageDate, Project = project, Model = model,
                 TokensIn = sum.TokensIn, CacheWriteTokens = sum.CacheWriteTokens, CacheReadTokens = sum.CacheReadTokens,
                 TokensOut = sum.TokensOut, CostUsd = sum.CostUsd,
             };
 
-            var before = await conn.QuerySingleOrDefaultAsync<TokenUsageDailyRow>(SelectDailySql, key, tx);
             if (before is null)
             {
                 await conn.ExecuteAsync(InsertDailySql, after, tx);
