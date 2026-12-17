@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
@@ -19,6 +20,7 @@ public class PartnerRequest
     [Required, StringLength(50)]
     public string NameOnCourseDetailPage { get; set; } = "";
 
+    [JsonRequired]
     public int DisplayOrder { get; set; }
 
     [StringLength(50)]

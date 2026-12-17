@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
@@ -25,6 +26,7 @@ public class CourseRequest
     [Required, StringLength(100)]
     public string FriendlyUrl { get; set; } = "";
 
+    [JsonRequired]
     public int DisplayOrder { get; set; }
 
     [Range(1, 32767)]
@@ -73,6 +75,7 @@ public class CourseRequest
     [StringLength(4000)]
     public string? OtherInfo { get; set; }
 
+    [JsonRequired]
     public bool CanRepeat { get; set; }
 
     public List<int> JobCategoryPkids { get; set; } = [];
