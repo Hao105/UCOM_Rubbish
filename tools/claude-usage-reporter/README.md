@@ -55,6 +55,8 @@ Batches are sent only under the user who was logged in when they were queued. Th
 
 Each message counts once, with 5-minute and 1-hour cache writes kept apart. Messages whose prompt (input, cache reads and cache writes) is over 100,000 tokens go in separate `longPrompt` rows, because some models charge more for them.
 
+The transcript fields the reporter reads, and where transcripts are on disk, are described in [docs/transcript-format.md](../../docs/transcript-format.md).
+
 The server works out the cost from list prices. It does not model fast mode, the batch discount, the multiplier for US-only inference or server tool fees, so the cost can differ from your bill.
 
 ## Tests
