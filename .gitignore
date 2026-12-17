@@ -18,3 +18,6 @@ Thumbs.db
 # SonarQube scanner working folders
 .sonarqube/
 .scannerwork/
+
+# Claude Code worktrees
+.claude/worktrees/
