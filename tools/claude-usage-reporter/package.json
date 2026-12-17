@@ -1,0 +1,13 @@
+{
+  "name": "claude-usage-reporter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Client-side reporter that turns a Claude Code transcript into a token usage batch",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

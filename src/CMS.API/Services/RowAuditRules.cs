@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using CMS.API.Models;
 
 namespace CMS.API.Services;
@@ -10,15 +12,29 @@ namespace CMS.API.Services;
 public static class RowAuditRules
 {
     public const int MaxActionDescLength = 1000;
+    public const int MaxPrimaryKeyLength = 100;
+    private const int KeyHashLength = 16;
     public const int MaxUserNameLength = 100;
     public const string SystemUser = "system";
 
-    /// <summary>The pkid of the entity as a string (reflection on the "Pkid" property).</summary>
+    /// <summary>The pkid of the entity as a string (reflection on the "Pkid" property), or the key text of a composite-key entity.</summary>
     public static string PrimaryKeyValue(object entity)
     {
+        if (entity is IRowAuditKey composite) return FitKey(composite.AuditKey());
         var pkid = entity.GetType().GetProperty("Pkid", BindingFlags.Public | BindingFlags.Instance)
             ?? throw new InvalidOperationException($"{entity.GetType().Name} has no Pkid property.");
         return Convert.ToString(pkid.GetValue(entity), System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    /// <summary>
+    /// A key that fits the column is kept as is. A longer one keeps its start and ends with "#" plus a hash of the
+    /// full key, so two long keys that differ only in the part that is cut off stay distinct.
+    /// </summary>
+    private static string FitKey(string key)
+    {
+        if (key.Length <= MaxPrimaryKeyLength) return key;
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..KeyHashLength];
+        return $"{key[..(MaxPrimaryKeyLength - KeyHashLength - 1)]}#{hash}";
     }
 
     /// <summary>Value of the first string-typed property, in declaration order (Insert / Delete ActionDesc).</summary>

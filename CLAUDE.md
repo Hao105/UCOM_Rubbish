@@ -16,6 +16,9 @@
 - Every detail and form page shows `<app-row-audit-badge>` in its `.actions` header.
 - Unexpected errors are handled only by `ExceptionHandlingMiddleware` (500, generic message). No per-controller try/catch.
 
+## Working agreements
+- Steps that say to check with the user before continuing (seams, ticket breakdowns, approvals) are gates. Ask the user and wait; do not proceed on a default.
+
 ## Reference (read when relevant)
 - Auth, JWT, passwords, roles, profile, password reset, AppUser → `docs/auth.md`.
 - Scaffolding a CRUD entity, lookups, n-n, DateOnly, frontend list/form → `docs/crud.md` (and the `/crud` skill in `.claude/skills/crud`).
