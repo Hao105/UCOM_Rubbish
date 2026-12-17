@@ -47,6 +47,11 @@ export class TokenUsagePage implements OnInit {
   /** Options for the user dropdown (userId = value, userName = label). */
   readonly users = signal<UserLookup[]>([]);
 
+  /** Shows the user name for a user code; falls back to the code when no loaded option has that code. */
+  displayUser(userId: string): string {
+    return this.users().find((u) => u.userId === userId)?.userName || userId;
+  }
+
   /** Loads the user options, then opens with the default (or restored) range already loaded. */
   ngOnInit(): void {
     this.lookups.appUsers().subscribe({
@@ -102,11 +107,11 @@ export class TokenUsagePage implements OnInit {
     });
   }
 
-  /** Back to defaults (last 7 Taipei days, other fields blank) and forget the saved filters. */
+  /** Back to defaults (last 7 Taipei days, other fields blank) and query with them, so the table matches the form. */
   reset(): void {
     this.form = defaultForm();
     this.error.set(null);
-    sessionStorage.removeItem(FILTERS_KEY);
+    this.search();
   }
 }
 
@@ -126,7 +131,7 @@ function sumRows(rows: TokenUsageDailyRow[]): DailyTotals {
 
 function defaultForm(): TokenUsageFilterForm {
   const to = taipeiToday();
-  return { userId: '', from: addDays(to, -6), to, project: '', model: '' };
+  return { userId: null, from: addDays(to, -6), to, project: '', model: '' };
 }
 
 /** Restores the saved filters, or null when nothing (or something unreadable) is saved. */
@@ -137,7 +142,7 @@ function readSaved(): TokenUsageFilterForm | null {
     const saved = JSON.parse(raw) as TokenUsageQuery;
     if (!saved.usageDateFrom || !saved.usageDateTo) return null;
     return {
-      userId: saved.userId ?? '',
+      userId: saved.userId ?? null,
       from: parseIso(saved.usageDateFrom),
       to: parseIso(saved.usageDateTo),
       project: saved.project ?? '',

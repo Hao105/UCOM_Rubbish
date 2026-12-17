@@ -4,6 +4,7 @@ using CMS.API.Models;
 using CMS.API.Repositories;
 using CMS.API.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
+using static CMS.API.Tests.TokenUsageTestPrices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -489,9 +490,4 @@ public class TokenUsageSubmitTests : IDisposable
     private static object Row(string date, string model, long input = 0, long cacheWrite5m = 0, long cacheWrite1h = 0, long cacheRead = 0, long output = 0, string project = "cms", bool longPrompt = false) =>
         new { usageDate = date, project, model, longPrompt, inputTokens = input, cacheWrite5mTokens = cacheWrite5m, cacheWrite1hTokens = cacheWrite1h, cacheReadTokens = cacheRead, outputTokens = output };
 
-    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite5m, decimal cacheRead, decimal output, decimal cacheWrite1h = 0m, bool longPrompt = false) => new()
-    {
-        Model = model, EffectiveFrom = effectiveFrom, LongPrompt = longPrompt,
-        InputUsdPerMTok = input, CacheWrite5mUsdPerMTok = cacheWrite5m, CacheWrite1hUsdPerMTok = cacheWrite1h, CacheReadUsdPerMTok = cacheRead, OutputUsdPerMTok = output,
-    };
 }
