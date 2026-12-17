@@ -12,6 +12,8 @@ namespace CMS.API.Controllers;
 [Authorize(Roles = "Admin")]
 public class MenuItemsController(IMenuItemRepository repo) : ControllerBase
 {
+    private const string RouteTakenMessage = "此路由已被其他選單項目使用。";
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<MenuItem>>> GetAll() =>
         Ok(await repo.GetAllAsync());
@@ -32,8 +34,12 @@ public class MenuItemsController(IMenuItemRepository repo) : ControllerBase
         if (error is not null) return BadRequest(new { message = error });
 
         var (status, pkid) = await repo.CreateAsync(request);
-        if (status == MenuItemWrite.RouteTaken) return Conflict(new { message = "此路由已被其他選單項目使用。" });
-        return CreatedAtAction(nameof(Get), new { id = pkid }, new { pkid });
+        return status switch
+        {
+            MenuItemWrite.RouteTaken => Conflict(new { message = RouteTakenMessage }),
+            MenuItemWrite.ParentNotFound => BadRequest(new { message = MenuItemRules.ParentNotFoundMessage }),
+            _ => CreatedAtAction(nameof(Get), new { id = pkid }, new { pkid }),
+        };
     }
 
     [HttpPut("{id:int}")]
@@ -47,7 +53,9 @@ public class MenuItemsController(IMenuItemRepository repo) : ControllerBase
         return await repo.UpdateAsync(request) switch
         {
             MenuItemWrite.Ok => NoContent(),
-            MenuItemWrite.RouteTaken => Conflict(new { message = "此路由已被其他選單項目使用。" }),
+            MenuItemWrite.RouteTaken => Conflict(new { message = RouteTakenMessage }),
+            MenuItemWrite.ParentNotFound => BadRequest(new { message = MenuItemRules.ParentNotFoundMessage }),
+            MenuItemWrite.Granted => Conflict(new { message = "此選單項目仍有角色授權，無法改為群組。請先在「選單授權」取消授權。" }),
             _ => NotFound(),
         };
     }

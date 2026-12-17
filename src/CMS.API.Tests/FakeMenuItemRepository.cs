@@ -5,7 +5,8 @@ namespace CMS.API.Tests;
 
 /// <summary>
 /// In-memory IMenuItemRepository. Mirrors the SQL contract: route uniqueness (2601/2627 → RouteTaken),
-/// children or grants block delete (547 → Referenced), audit is not modelled here.
+/// missing parent (547 → ParentNotFound), a granted leaf cannot lose its route (Granted),
+/// children or grants block delete (547 → Referenced). Audit is not modelled here.
 /// </summary>
 public class FakeMenuItemRepository : IMenuItemRepository
 {
@@ -13,6 +14,9 @@ public class FakeMenuItemRepository : IMenuItemRepository
 
     /// <summary>RoleMenuItem rows: (RoleId, MenuItemId).</summary>
     public List<(string RoleId, int MenuItemId)> Grants { get; } = [];
+
+    /// <summary>Runs just before a write, to simulate another admin's change after the controller validated.</summary>
+    public Action? BeforeWrite { get; set; }
 
     private int _nextId = 100;
 
@@ -24,6 +28,8 @@ public class FakeMenuItemRepository : IMenuItemRepository
 
     public Task<(MenuItemWrite Status, int Pkid)> CreateAsync(MenuItemRequest request)
     {
+        BeforeWrite?.Invoke();
+        if (ParentMissing(request)) return Task.FromResult((MenuItemWrite.ParentNotFound, 0));
         if (RouteTaken(request.Route, exceptPkid: null)) return Task.FromResult((MenuItemWrite.RouteTaken, 0));
         var pkid = ++_nextId;
         Items.Add(FromRequest(request, pkid));
@@ -32,9 +38,13 @@ public class FakeMenuItemRepository : IMenuItemRepository
 
     public Task<MenuItemWrite> UpdateAsync(MenuItemRequest request)
     {
+        BeforeWrite?.Invoke();
         var index = Items.FindIndex(i => i.Pkid == request.Pkid);
         if (index < 0) return Task.FromResult(MenuItemWrite.NotFound);
         if (RouteTaken(request.Route, exceptPkid: request.Pkid)) return Task.FromResult(MenuItemWrite.RouteTaken);
+        if (ParentMissing(request)) return Task.FromResult(MenuItemWrite.ParentNotFound);
+        if (Items[index].Route is not null && request.Route is null && Grants.Any(g => g.MenuItemId == request.Pkid))
+            return Task.FromResult(MenuItemWrite.Granted);
         Items[index] = FromRequest(request, request.Pkid);
         return Task.FromResult(MenuItemWrite.Ok);
     }
@@ -47,6 +57,9 @@ public class FakeMenuItemRepository : IMenuItemRepository
         Items.RemoveAll(i => i.Pkid == pkid);
         return Task.FromResult(MenuItemDelete.Deleted);
     }
+
+    private bool ParentMissing(MenuItemRequest request) =>
+        request.ParentId is int parentId && Items.All(i => i.Pkid != parentId);
 
     private bool RouteTaken(string? route, int? exceptPkid) =>
         route is not null && Items.Any(i => i.Route == route && i.Pkid != exceptPkid);

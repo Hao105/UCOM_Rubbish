@@ -172,6 +172,61 @@ public class MenuItemsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Update_GrantedLeafTurnedIntoAGroup_Returns409WithMessage_AndChangesNothing()
+    {
+        // 2 is granted to Admin. A group cannot be granted, so the grant would be orphaned.
+        using var client = await ClientAsync("alice", "Alice#Test1");
+        var res = await client.PutAsJsonAsync($"{Base}/2", Group(pkid: 2));
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        Assert.Contains("角色授權", body!["message"]);
+        Assert.Equal("/app-roles", _repo.Items.Single(i => i.Pkid == 2).Route);
+    }
+
+    [Fact]
+    public async Task Update_UngrantedLeafTurnedIntoAGroup_Returns204()
+    {
+        using var client = await ClientAsync("alice", "Alice#Test1");
+        var res = await client.PutAsJsonAsync($"{Base}/4", Group(pkid: 4));
+
+        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+        Assert.Null(_repo.Items.Single(i => i.Pkid == 4).Route);
+    }
+
+    [Fact]
+    public async Task Update_GrantedLeafKeepingItsRoute_Returns204()
+    {
+        using var client = await ClientAsync("alice", "Alice#Test1");
+        var res = await client.PutAsJsonAsync($"{Base}/2", Leaf(pkid: 2, parent: 3, route: "/roles"));
+        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_WhenTheParentIsDeletedMeanwhile_Returns400()
+    {
+        using var client = await ClientAsync("alice", "Alice#Test1");
+        _repo.BeforeWrite = () => _repo.Items.RemoveAll(i => i.Pkid == 1);
+
+        var res = await client.PostAsJsonAsync(Base, Leaf(parent: 1, route: "/app-users"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.DoesNotContain(_repo.Items, i => i.Route == "/app-users");
+    }
+
+    [Fact]
+    public async Task Update_WhenTheParentIsDeletedMeanwhile_Returns400()
+    {
+        using var client = await ClientAsync("alice", "Alice#Test1");
+        _repo.BeforeWrite = () => _repo.Items.RemoveAll(i => i.Pkid == 1);
+
+        var res = await client.PutAsJsonAsync($"{Base}/4", Leaf(pkid: 4, parent: 1, route: "/partners"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(3, _repo.Items.Single(i => i.Pkid == 4).ParentId);
+    }
+
+    [Fact]
     public async Task Update_Unknown_Returns404()
     {
         using var client = await ClientAsync("alice", "Alice#Test1");
