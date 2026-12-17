@@ -10,16 +10,16 @@ The team has no record of how much Claude Code each developer uses. Token consum
 
 ## Solution
 
-When a Claude Code session on a developer's machine ends, a `SessionEnd` hook reads that session's transcript, totals token usage per Taipei calendar day and per model, and sends one batch to the CMS API. The API validates the batch, prices it with the model price in effect on each usage date, and stores it. The stored data is a per-session contribution table plus a daily rollup per user, date, project and model. Administrators can query the rollup.
+When a Claude Code session on a developer's machine ends, a `SessionEnd` hook reads that session's transcript, totals token usage per Taipei calendar day and per model, and queues one batch, which a background sender posts to the CMS API. The API validates the batch, prices it with the model price in effect on each usage date, and stores it. The stored data is a per-session contribution table plus a daily rollup per user, date, project and model. Administrators can query the rollup.
 
 ## User Stories
 
 1. As a developer, I want my Claude Code usage recorded automatically when a session ends, so that I don't have to do anything manually.
 2. As a developer, I want the report to use my own login, so that usage is attributed to me and nobody else.
-3. As a developer, I want the hook to ask me to log in again when my token expires, so that reporting resumes without editing config files.
+3. As a developer, I want to be told to run the login command when my token expires, with my reports kept until I do, so that reporting resumes without editing config files.
 4. As a developer, I want a session that spans midnight to be split between the two Taipei dates, so that each day's usage is correct.
 5. As a developer, I want subagent usage included, so that the total matches what the session actually consumed.
-6. As a developer, I want a failed submission (offline or server error) kept locally and retried at my next session end, so that usage is not lost.
+6. As a developer, I want a failed submission (offline, server error or expired login) kept locally and retried at my next session end or login, so that usage is not lost.
 7. As a developer, I want a batch the server rejects as invalid to be dropped with a log entry, so that a bad batch doesn't block later sessions.
 8. As a developer, I want the project name taken from my git repository, so that usage is grouped by project.
 9. As a developer, I want a non-git folder to fall back to its folder name, so that it still gets a project name.
@@ -39,7 +39,7 @@ When a Claude Code session on a developer's machine ends, a `SessionEnd` hook re
 
 ### Modules
 
-- **Session reporter (client hook)**: reads the ended session's transcript, groups usage by Taipei date and model, resolves the project name, posts the batch, and manages the local retry queue and the stored login token.
+- **Session reporter (client hook)**: reads the ended session's transcript, groups usage by Taipei date and model, resolves the project name, queues the batch and starts the background sender. The sender posts queued batches; the login command stores the login token.
 - **Token usage ingest service (API)**: validates a batch, prices it, and writes the session contribution and daily rollup in one transaction.
 - **Price lookup**: returns the price row effective on a given date for a given model.
 - **Token usage query service (API)**: admin-only filtered list over the daily rollup.
@@ -68,13 +68,28 @@ When a Claude Code session on a developer's machine ends, a `SessionEnd` hook re
 
 ### Client behaviour
 
-- Trigger: the Claude Code `SessionEnd` hook.
+- Trigger: the Claude Code `SessionEnd` hook. These hooks share a 1.5-second budget by default and may have no terminal, so the hook only writes the batch to the queue, starts a detached background sender and exits. It never prompts and never waits for the network.
 - Dates are converted to Taipei time with a fixed +08:00 offset, so the server only validates the date string.
-- Usage is counted from all messages in the transcript, including subagent messages.
-- Project name: the git repository root folder name; if the directory is not a git repository, the current working directory's folder name. Plain text, no link to any project table.
-- If the transcript has no usage, nothing is sent.
-- The login token is stored in a user-level configuration file. On expiry, the hook asks the developer to log in again.
-- Failure handling: network errors and 5xx responses go to a local queue and are retried at the next `SessionEnd`. A 400 response drops the batch and writes a log line, because retrying will not succeed.
+- Usage is counted from the session's main transcript and from every `.jsonl` file under `<transcript path without .jsonl>/subagents/`, where Claude Code writes subagent messages.
+- A message is written on several lines that repeat its usage. Each message ID counts once per session, across all files, with the usage of its last line. Lines with the model `<synthetic>` and lines that cannot be parsed are skipped.
+- Project name: the git repository root folder name; if the directory is not a git repository, the current working directory's folder name. Plain text, cut to 200 characters, no link to any project table.
+- If the transcript has no usage, nothing is queued.
+- The login token is stored in a user-level configuration file. Tokens and passwords are never written to the queue or the log.
+- Login: `login.js` asks for the user ID and password in a terminal, stores the token, then sends the queue. When there is no token, or the server answers 401, the batch stays queued, the log says to run the login command, and the hook shows the same notice at session end.
+
+Queue:
+
+- One file per batch, written to a temporary file and renamed into place. The name holds a key for the user and session and the time the transcript was read, so sessions ending together never share a file and the newest report of a session supersedes the older ones.
+- One sender runs at a time, oldest batch first. It records the capture time of the last accepted report of each session and discards an older report that turns up later, so an older report never replaces a newer accepted one.
+- Each entry carries the user ID of the stored login and is sent only under that user. Entries queued before any login have no user. They are held until the first login and then belong to that user.
+
+| Response | Batch | Rest of the queue |
+|----------|-------|-------------------|
+| 2xx | Removed | Continues |
+| 400 | Dropped with a log line, because retrying will not succeed | Continues |
+| 401 | Stays queued | Stops until login |
+| Network error or timeout | Stays queued | Stops until the next session end |
+| Any other status (3xx, 403, 404, 408, 429, 5xx) | Stays queued | Continues |
 
 ### Security
 
@@ -98,7 +113,7 @@ When a Claude Code session on a developer's machine ends, a `SessionEnd` hook re
 - **Token usage ingest (API)**: integration tests through the web application factory, using the in-memory fakes that the project already uses, with no database. Cover: a successful first submission; resubmitting the same session replaces its figures and does not double count; a session spanning two dates produces two daily rows; each validation rule returns 400; an unknown model returns 400 and names the model; the daily rollup equals the sum of session contributions; cost uses the price in effect on the usage date, including a case where a price changed between two dates; an audit entry is written for each insert and update.
 - **Price lookup**: a unit test for picking the price effective on a date, including the boundary day a new price takes effect.
 - **Token usage query (API)**: admin can query and filter by user, date range and project; a non-admin gets 403.
-- **Session reporter (client)**: unit tests on a fixture transcript that includes a subagent message, a message just before and just after Taipei midnight, and a transcript with no usage. Also cover queueing on network failure and dropping on 400.
+- **Session reporter (client)**: unit tests on fixture transcripts in the real file layout, with invented data: repeated message lines, subagent files, a message just before and just after Taipei midnight, malformed lines, and a transcript with no usage. Queue tests run against a local fake server and cover each row of the response table, user separation, superseded reports and senders running at the same time.
 
 ### Prior art
 
@@ -115,6 +130,7 @@ When a Claude Code session on a developer's machine ends, a `SessionEnd` hook re
 
 ## Further Notes
 
-- The `SessionEnd` payload fields (session ID and transcript path) and the transcript's usage format must be verified against the current Claude Code documentation during implementation. This is a fact to check, not a decision.
+- The `SessionEnd` payload fields (session ID and transcript path) and the transcript's usage format were verified in December 2026: the payload and the time budget against https://code.claude.com/docs/en/hooks, the transcript format against real transcripts, because it is not documented.
+- Known gap: a forked session can copy earlier messages into a new transcript. Message IDs are only compared within one session, so the copied messages are counted in both sessions.
 - Cache write and cache read prices are required in the price table, because the cost depends on them separately.
 - Database schema lives in `database/usage.sql`, which is written during implementation. Field names follow the table specs in this folder.

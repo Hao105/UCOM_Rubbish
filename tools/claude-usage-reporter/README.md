@@ -1,0 +1,58 @@
+# claude-usage-reporter
+
+Reports the token usage of each Claude Code session to the CMS API when the session ends. Needs Node 20 or later, with no packages to install. Behaviour is specified in `spec/usage/TokenUsage.md`.
+
+## Set up
+
+1. Set the API URL in `~/.cms-claude-usage/config.json`:
+
+   ```json
+   { "apiBaseUrl": "https://cms.example.com" }
+   ```
+
+   The `CMS_API_BASE_URL` environment variable overrides it.
+
+2. Log in from a terminal with your CMS user ID and password. Only the token is stored, in the same file:
+
+   ```
+   node <repo>/tools/claude-usage-reporter/src/login.js
+   ```
+
+3. Add the hook to your user settings, `~/.claude/settings.json`, with the full path to your checkout:
+
+   ```json
+   {
+     "hooks": {
+       "SessionEnd": [
+         {
+           "hooks": [
+             {
+               "type": "command",
+               "command": "node",
+               "args": ["C:/path/to/repo/tools/claude-usage-reporter/src/session-end-hook.js"],
+               "timeout": 10
+             }
+           ]
+         }
+       ]
+     }
+   }
+   ```
+
+   `SessionEnd` hooks get 1.5 seconds by default. The hook normally needs much less, and `timeout` gives a slow machine more room.
+
+## When something goes wrong
+
+Files are in `~/.cms-claude-usage`.
+
+- **"Usage reports are waiting for your CMS login"**: the token is missing or has expired. Run the login command again. It also sends everything that was waiting.
+- **Server down or offline**: batches wait in `queue/` and are sent at the next session end or login.
+- **A batch was dropped**: the server rejected it as invalid (400). `reporter.log` has the reason. Once the cause is fixed, for example a missing model price, resume and end the session to report it again.
+
+Batches are sent only under the user who was logged in when they were queued. Those queued before the first login go to the first user who logs in.
+
+## Tests
+
+```
+node --test
+```
