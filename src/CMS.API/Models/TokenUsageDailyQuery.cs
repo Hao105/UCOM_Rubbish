@@ -14,4 +14,7 @@ public class TokenUsageDailyQuery
 
     /// <summary>Exact match on Project.</summary>
     public string? Project { get; set; }
+
+    /// <summary>Exact match on Model.</summary>
+    public string? Model { get; set; }
 }

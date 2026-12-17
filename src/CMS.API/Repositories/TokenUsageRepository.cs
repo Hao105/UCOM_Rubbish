@@ -94,6 +94,7 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         if (query.UsageDateFrom is { } from) { where.Add("UsageDate >= @UsageDateFrom"); p.Add("UsageDateFrom", from); }
         if (query.UsageDateTo is { } to) { where.Add("UsageDate <= @UsageDateTo"); p.Add("UsageDateTo", to); }
         if (!string.IsNullOrWhiteSpace(query.Project)) { where.Add("Project = @Project"); p.Add("Project", query.Project.Trim()); }
+        if (!string.IsNullOrWhiteSpace(query.Model)) { where.Add("Model = @Model"); p.Add("Model", query.Model.Trim()); }
 
         var sql = QueryDailySql;
         if (where.Count > 0) sql += " WHERE " + string.Join(" AND ", where);

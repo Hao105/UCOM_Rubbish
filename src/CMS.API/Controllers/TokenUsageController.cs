@@ -27,7 +27,7 @@ public class TokenUsageController(TokenUsageService usage) : ControllerBase
         return BadRequest();
     }
 
-    /// <summary>Admin only: daily rollup rows filtered by user, usage date range (inclusive) and project.</summary>
+    /// <summary>Admin only: daily rollup rows filtered by user, usage date range (inclusive), project and model.</summary>
     [HttpPost("query")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IEnumerable<TokenUsageDailyRow>>> Query([FromBody] TokenUsageDailyQuery query) =>

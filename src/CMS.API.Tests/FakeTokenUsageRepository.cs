@@ -89,6 +89,7 @@ public class FakeTokenUsageRepository(IRowAuditWriter audit) : ITokenUsageReposi
         if (query.UsageDateFrom is { } from) rows = rows.Where(r => r.UsageDate >= from);
         if (query.UsageDateTo is { } to) rows = rows.Where(r => r.UsageDate <= to);
         if (!string.IsNullOrWhiteSpace(query.Project)) rows = rows.Where(r => r.Project == query.Project.Trim());
+        if (!string.IsNullOrWhiteSpace(query.Model)) rows = rows.Where(r => r.Model == query.Model.Trim());
         return Task.FromResult<IEnumerable<TokenUsageDailyRow>>(rows.OrderBy(r => r.UsageDate).ThenBy(r => r.UserId).ThenBy(r => r.Project).ThenBy(r => r.Model).ToList());
     }
 }
