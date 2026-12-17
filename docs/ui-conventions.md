@@ -10,7 +10,7 @@
 ## Routes and sidebar
 
 - Add lazy routes in `app.routes.ts` with `loadComponent`. Order: `new` before `:id`, and `:id/edit` after both.
-- Sidebar: `navGroups` in `app.ts`. New groups go at the END. `app.spec.ts` asserts the first group is `系統管理 Admin`.
+- Sidebar: rendered by `app.ts` from `GET /api/menu/me`; nothing is hard-coded. Add an entry through the Menu editor and Menu authorization pages (see `docs/crud.md`).
 
 ## List pages
 

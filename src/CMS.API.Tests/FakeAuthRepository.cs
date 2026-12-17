@@ -10,17 +10,20 @@ public class FakeAuthRepository : IAuthRepository
     public const string TestSigningKey = "unit-test-signing-key-0123456789abcdef";
     public const string AlicePassword = "Alice#Test1";
     public const string TestDefaultPassword = "Default#Test1";
+    public const string DavePassword = "Dave#Test1";
 
     private readonly List<AuthUser> _users =
     [
         new() { UserId = "alice", UserName = "Alice", IsActive = true, PasswordHash = PasswordHasher.Hash(AlicePassword) },
         new() { UserId = "bob", UserName = "Bob", IsActive = false, PasswordHash = PasswordHasher.Hash("Bob#Test123") },
         new() { UserId = "carol", UserName = "Carol", IsActive = true, PasswordHash = PasswordHasher.Hash("Carol#Test1") },
+        new() { UserId = "dave", UserName = "Dave", IsActive = true, PasswordHash = PasswordHasher.Hash(DavePassword) },
     ];
     private readonly Dictionary<string, List<string>> _roles = new()
     {
         ["alice"] = ["Admin", "User"],
         ["bob"] = ["User"],
+        ["dave"] = ["User"],
     };
 
     public Task<AuthUser?> FindActiveUserAsync(string userId) =>

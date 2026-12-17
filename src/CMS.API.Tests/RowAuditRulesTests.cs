@@ -21,6 +21,20 @@ public class RowAuditRulesTests
     }
 
     [Fact]
+    public void FirstStringValue_ForFeaturedPromoItem_IsTopic_NotTrainingCenterName()
+    {
+        var item = new FeaturedPromoItem { Pkid = 1, Topic = "新課上架", TrainingCenterName = "台北中心" };
+        Assert.Equal("新課上架", RowAuditRules.FirstStringValue(item));
+    }
+
+    [Fact]
+    public void FirstStringValue_ForRoleMenuGrant_NamesTheRoleAndTheMenuItem()
+    {
+        var grant = new RoleMenuGrant { Pkid = 1, RoleId = "Admin", MenuItemId = 2, LabelZh = "角色", LabelEn = "AppRole" };
+        Assert.Equal("Admin: 角色 AppRole", RowAuditRules.FirstStringValue(grant));
+    }
+
+    [Fact]
     public void ChangedColumns_ListsExactlyTheChangedPropertyNames()
     {
         var before = new Partner { Pkid = 1, Name = "Acme", AppKey = "ak", DisplayOrder = 1 };

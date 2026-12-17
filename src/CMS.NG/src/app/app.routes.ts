@@ -151,6 +151,26 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/featured-promo-items/featured-promo-item-form/featured-promo-item-form').then((m) => m.FeaturedPromoItemForm),
       },
+      {
+        path: 'menu-items',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-list/menu-item-list').then((m) => m.MenuItemList),
+      },
+      {
+        path: 'menu-items/new',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-form/menu-item-form').then((m) => m.MenuItemForm),
+      },
+      {
+        path: 'menu-items/:id/edit',
+        loadComponent: () =>
+          import('./features/menu-items/menu-item-form/menu-item-form').then((m) => m.MenuItemForm),
+      },
+      {
+        path: 'menu-authorization',
+        loadComponent: () =>
+          import('./features/menu-authorization/menu-authorization/menu-authorization').then((m) => m.MenuAuthorizationPage),
+      },
       { path: '**', redirectTo: 'app-roles' },
     ],
   },

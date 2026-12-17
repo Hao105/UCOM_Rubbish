@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -120,8 +121,12 @@ export class AppRoleList implements OnInit {
             this.messages.add({ severity: 'success', summary: '已刪除', detail: role.roleId });
             this.load();
           },
-          error: () =>
-            this.messages.add({ severity: 'error', summary: '刪除失敗', detail: role.roleId }),
+          error: (err: HttpErrorResponse) =>
+            this.messages.add({
+              severity: 'error',
+              summary: '刪除失敗',
+              detail: err.status === 409 ? (err.error?.message ?? '此角色仍被使用，無法刪除') : role.roleId,
+            }),
         }),
     });
   }

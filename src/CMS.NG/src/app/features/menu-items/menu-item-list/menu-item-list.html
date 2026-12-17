@@ -1,0 +1,48 @@
+<p-confirmdialog />
+
+<div class="page-header">
+  <h1>選單編輯 Menu editor</h1>
+  <span class="subtitle">維護側邊欄的群組與項目</span>
+  <div class="actions">
+    <p-button label="新增" icon="pi pi-plus" routerLink="/menu-items/new" />
+  </div>
+</div>
+
+<div class="card table-card">
+  <p-table [value]="items()" [loading]="loading()" dataKey="pkid" styleClass="p-datatable-gridlines">
+    <ng-template #header>
+      <tr>
+        <th style="width: 80px">序號</th>
+        <th>上層群組</th>
+        <th>英文</th>
+        <th>繁體中文</th>
+        <th>路由</th>
+        <th>圖示</th>
+        <th class="center" style="width: 80px">排序</th>
+        <th class="center" style="width: 90px">啟用</th>
+        <th class="center" style="width: 120px">操作</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr [class.inactive]="!item.isActive">
+        <td>{{ item.pkid }}</td>
+        <td>{{ parentLabel(item) }}</td>
+        <td>{{ item.labelEn }}</td>
+        <td>{{ item.labelZh }}</td>
+        <td>{{ item.route ?? '—' }}</td>
+        <td>{{ item.icon ?? '—' }}</td>
+        <td class="center">{{ item.sortOrder }}</td>
+        <td class="center">{{ item.isActive ? '是' : '否' }}</td>
+        <td class="center actions-cell">
+          <p-button icon="pi pi-pencil" [text]="true" severity="info" pTooltip="編輯"
+                    [routerLink]="['/menu-items', item.pkid, 'edit']" [attr.aria-label]="'編輯 ' + item.labelEn" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" pTooltip="刪除"
+                    (onClick)="confirmDelete(item)" [attr.aria-label]="'刪除 ' + item.labelEn" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="9" class="center">查無資料</td></tr>
+    </ng-template>
+  </p-table>
+</div>
