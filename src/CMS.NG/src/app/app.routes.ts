@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -170,6 +171,12 @@ export const routes: Routes = [
         path: 'menu-authorization',
         loadComponent: () =>
           import('./features/menu-authorization/menu-authorization/menu-authorization').then((m) => m.MenuAuthorizationPage),
+      },
+      {
+        path: 'token-usage',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () =>
+          import('./features/token-usage/token-usage-page/token-usage-page').then((m) => m.TokenUsagePage),
       },
       { path: '**', redirectTo: 'app-roles' },
     ],
