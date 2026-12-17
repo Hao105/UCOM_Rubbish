@@ -4,10 +4,16 @@
     <app-row-audit-badge tableName="Course" [pkid]="item()?.pkid" />
     <p-button label="返回" icon="pi pi-arrow-left" severity="secondary" routerLink="/courses" />
     @if (item(); as c) {
+      <p-button label="列印／存 PDF" icon="pi pi-print" severity="secondary"
+                [disabled]="publicityState() === 'checking'" (onClick)="printCourse()" />
       <p-button label="編輯" icon="pi pi-pencil" [routerLink]="['/courses', c.pkid, 'edit']" />
     }
   </div>
 </div>
+
+@if (reminder(); as message) {
+  <div class="reminder" role="status">{{ message }}</div>
+}
 
 @if (notFound()) {
   <div class="card"><p>查無此資料</p></div>
@@ -45,4 +51,62 @@
       <dt>其他資訊</dt><dd>{{ c.otherInfo }}</dd>
     </dl>
   </div>
+
+  <!-- Customer-facing sheet: only shown when printing. Lists fields explicitly; internal fields are never here. -->
+  <section class="print-sheet">
+    <table>
+      <thead><tr><td><div class="page-pad"></div></td></tr></thead>
+      <tfoot><tr><td><div class="page-pad"></div></td></tr></tfoot>
+      <tbody>
+        <tr>
+          <td>
+            <header class="sheet-head">
+              <div class="sheet-head-text">
+                <div class="sheet-partner">{{ c.partnerName }}</div>
+                <h1 class="sheet-title">{{ c.title }}</h1>
+                @if (hasText(c.officialTitle)) {
+                  <div class="sheet-official">{{ c.officialTitle }}</div>
+                }
+                <div class="sheet-code">課程代碼：{{ c.courseId }}</div>
+              </div>
+              @if (isPublic()) {
+                <app-course-qr [pkid]="c.pkid" [courseId]="c.courseId" />
+              }
+            </header>
+
+            <dl class="sheet-facts">
+              <div><dt>時數</dt><dd>{{ c.hour }}</dd></div>
+              <div><dt>定價</dt><dd>NT$ {{ c.listPrice | number: '1.0-0' }}</dd></div>
+              <div><dt>點數</dt><dd>{{ c.learningCredit | number: '1.1-1' }}</dd></div>
+              <div><dt>允許重聽</dt><dd>{{ c.canRepeat ? '是' : '否' }}</dd></div>
+            </dl>
+
+            @if (hasText(c.objective)) {
+              <section class="sheet-section"><h2>課程目標</h2><p class="pre">{{ c.objective }}</p></section>
+            }
+            @if (hasText(c.target)) {
+              <section class="sheet-section"><h2>適合對象</h2><p class="pre">{{ c.target }}</p></section>
+            }
+            @if (hasText(c.prerequisites)) {
+              <section class="sheet-section"><h2>先修條件</h2><p class="pre">{{ c.prerequisites }}</p></section>
+            }
+            @if (hasText(c.outline)) {
+              <section class="sheet-section"><h2>課程大綱</h2><p class="pre">{{ c.outline }}</p></section>
+            }
+            @if (hasText(c.towardCertOrExam)) {
+              <section class="sheet-section"><h2>認證／考試</h2><p class="pre">{{ c.towardCertOrExam }}</p></section>
+            }
+            @if (hasText(c.material)) {
+              <section class="sheet-section"><h2>教材</h2><p class="pre">{{ c.material }}</p></section>
+            }
+
+            <footer class="sheet-foot">
+              <div>資料日期：{{ dataDate() }}</div>
+              <div>內容與價格以網站公告為準</div>
+            </footer>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
 }
