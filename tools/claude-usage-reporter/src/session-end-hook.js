@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { runSessionEnd } from './session-end.js';
 import { resolveProjectRoot } from './project-root.js';
-import { defaultConfigPath, readConfig, writeConfig } from './config-store.js';
+import { defaultConfigPath, defaultLogPath, defaultQueuePath, readConfig, readQueue, writeConfig, writeQueue, appendLog } from './config-store.js';
 import { promptCredentials, openTerminal } from './login-prompt.js';
 
 export function defaultDeps() {
@@ -22,6 +22,9 @@ export function defaultDeps() {
       const path = defaultConfigPath();
       writeConfig(path, { ...readConfig(path), userId: config.userId, accessToken: config.accessToken });
     },
+    loadQueue: () => readQueue(defaultQueuePath()),
+    saveQueue: (queue) => writeQueue(defaultQueuePath(), queue),
+    appendLog: (line) => appendLog(defaultLogPath(), line),
     promptCredentials: async (defaultUserId) => {
       const term = openTerminal();
       if (!term) return null;
