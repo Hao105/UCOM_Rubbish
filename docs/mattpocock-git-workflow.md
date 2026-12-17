@@ -161,3 +161,13 @@ issue 在第 2、3 階段就會出現在 GitHub，程式碼要到 push 之後才
 - 先 commit 規格檔，再開始實作。worktree 只看得到已經 commit 的內容。
 - `/retro` 要在 `/clear` 之前、同一個 session 裡執行。
 - 忘記該用哪個指令時，輸入 `/ask-matt`。
+
+## Commit trailer
+
+Every commit made with Claude Code ends with one line:
+
+```
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+```
+
+CI checks each non-merge commit in a pull request for a line matching `Co-Authored-By: Claude .* <noreply@anthropic.com>`. Older commits that use another model name still pass, so history is never rewritten to change the name. Merge commits are exempt because git creates them without trailers.
