@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AppRoleList, FILTERS_KEY, PAGE_KEY, SORT_KEY } from './app-role-list';
 import { AppRoleService } from '../../../core/services/app-role.service';
@@ -105,5 +106,25 @@ describe('AppRoleList', () => {
 
     expect(service.delete).toHaveBeenCalledWith(2);
     expect(service.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the server message when the role is still in use (409)', async () => {
+    await create();
+    const confirm = fixture.debugElement.injector.get(ConfirmationService);
+    spyOn(confirm, 'confirm').and.callFake((c) => {
+      c.accept?.();
+      return confirm;
+    });
+    const add = spyOn(TestBed.inject(MessageService), 'add');
+    service.delete.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 409, error: { message: '此角色仍有選單授權，無法刪除。' } })),
+    );
+
+    component.confirmDelete(rows[0]);
+
+    expect(add).toHaveBeenCalledOnceWith(
+      jasmine.objectContaining({ severity: 'error', detail: '此角色仍有選單授權，無法刪除。' }),
+    );
+    expect(service.query).toHaveBeenCalledTimes(1);
   });
 });
