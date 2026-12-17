@@ -37,6 +37,8 @@ builder.Services.AddScoped<IAppUserRepository, AppUserRepository>();
 builder.Services.AddScoped<IRowAuditRepository, RowAuditRepository>();
 builder.Services.AddScoped<IModelPriceRepository, ModelPriceRepository>();
 builder.Services.AddScoped<ModelPriceLookup>();
+builder.Services.AddScoped<ITokenUsageRepository, TokenUsageRepository>();
+builder.Services.AddScoped<TokenUsageService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRowAuditWriter, RowAuditWriter>();
 builder.Services.AddScoped<IAppConfigProvider, AppConfigProvider>();

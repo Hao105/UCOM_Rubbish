@@ -16,6 +16,7 @@ public static class RowAuditRules
     /// <summary>The pkid of the entity as a string (reflection on the "Pkid" property).</summary>
     public static string PrimaryKeyValue(object entity)
     {
+        if (entity is IRowAuditKey composite) return composite.AuditKey();
         var pkid = entity.GetType().GetProperty("Pkid", BindingFlags.Public | BindingFlags.Instance)
             ?? throw new InvalidOperationException($"{entity.GetType().Name} has no Pkid property.");
         return Convert.ToString(pkid.GetValue(entity), System.Globalization.CultureInfo.InvariantCulture) ?? "";

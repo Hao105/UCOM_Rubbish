@@ -1,0 +1,177 @@
+using System.Net;
+using System.Net.Http.Json;
+using CMS.API.Models;
+using CMS.API.Repositories;
+using CMS.API.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace CMS.API.Tests;
+
+public class TokenUsageSubmitTests : IDisposable
+{
+    private const string Sonnet = "claude-sonnet-4";
+
+    private readonly FakeRowAuditWriter _audit = new();
+    private readonly FakeTokenUsageRepository _usage;
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HttpClient _anonymous;
+
+    public TokenUsageSubmitTests()
+    {
+        _usage = new FakeTokenUsageRepository(_audit);
+        _factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 3.75m, cacheRead: 0.30m, output: 15m)));
+        _anonymous = _factory.CreateClient();
+    }
+
+    public void Dispose()
+    {
+        _anonymous.Dispose();
+        _factory.Dispose();
+    }
+
+    [Fact]
+    public async Task ValidBatch_StoresTheSessionRow_AndReturnsRowCountAndTotalCost()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<TokenUsageSubmitResponse>();
+        Assert.Equal(1, body!.RowsStored);
+        // 1e6*3 + 2e5*3.75 + 5e6*0.30 + 1e5*15 = 6,750,000 per-million units -> 6.75 USD
+        Assert.Equal(6.75m, body.TotalCostUsd);
+
+        var stored = Assert.Single(_usage.Sessions);
+        Assert.Equal("session-1", stored.SessionId);
+        Assert.Equal("alice", stored.UserId);
+        Assert.Equal(6.75m, stored.CostUsd);
+    }
+
+    [Fact]
+    public async Task UserIdInBody_IsIgnored_AndTheJwtUserIsStored()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var body = new { userId = "carol", sessionId = "session-1", rows = new[] { Row("2026-06-01", Sonnet, input: 1_000_000) } };
+        var res = await client.PostAsJsonAsync("/api/token-usage", body);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("alice", Assert.Single(_usage.Sessions).UserId);
+    }
+
+    [Fact]
+    public async Task WithoutToken_Returns401_AndStoresNothing()
+    {
+        var res = await _anonymous.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.Empty(_usage.Sessions);
+    }
+
+    [Fact]
+    public async Task ModelWithNoPriceOnTheUsageDate_Returns400_NamingTheModel_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", "claude-unknown-9", input: 1)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("claude-unknown-9", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task EachUsageDate_IsPricedWithThePriceEffectiveThen()
+    {
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
+            Price(Sonnet, new DateOnly(2026, 6, 1), input: 4m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-a", Row("2026-05-31", Sonnet, input: 1_000_000)));
+        var onEffectiveDay = await client.PostAsJsonAsync("/api/token-usage", Batch("session-b", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        Assert.Equal(4m, (await onEffectiveDay.Content.ReadFromJsonAsync<TokenUsageSubmitResponse>())!.TotalCostUsd);
+        Assert.Equal([3m, 4m], _usage.Sessions.OrderBy(s => s.UsageDate).Select(s => s.CostUsd).ToArray());
+    }
+
+    [Fact]
+    public async Task DailyRollup_EqualsTheSumOfTheSessionContributions()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000)));
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-2", Row("2026-06-01", Sonnet, input: 2_000_000, output: 100_000)));
+
+        // Session 1: 6.75 USD (see above). Session 2: 2e6*3 + 1e5*15 = 7,500,000 -> 7.50 USD.
+        // Daily tokens in = (1e6 + 2e5 + 5e6) + 2e6 = 8,200,000.
+        var daily = Assert.Single(_usage.Daily);
+        Assert.Equal(8_200_000, daily.TokensIn);
+        Assert.Equal(200_000, daily.CacheWriteTokens);
+        Assert.Equal(5_000_000, daily.CacheReadTokens);
+        Assert.Equal(200_000, daily.TokensOut);
+        Assert.Equal(14.25m, daily.CostUsd);
+    }
+
+    [Fact]
+    public async Task FirstSubmission_AuditsTheInsertsOfSessionAndDailyRows()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        Assert.Equal(
+            [("Insert", "TokenUsageSession"), ("Insert", "TokenUsage")],
+            _audit.Entries.Select(e => (e.Action, e.Table)).ToArray());
+    }
+
+    [Fact]
+    public async Task SecondSessionOnSameDailyKey_AuditsTheSessionInsertAndTheDailyUpdate()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
+        _audit.Entries.Clear();
+
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-2", Row("2026-06-01", Sonnet, input: 1_000_000)));
+
+        Assert.Equal(
+            [("Insert", "TokenUsageSession"), ("Update", "TokenUsage")],
+            _audit.Entries.Select(e => (e.Action, e.Table)).ToArray());
+    }
+
+    /// <summary>A factory with the fakes wired in, so no database is touched. Each factory gets its own fake state.</summary>
+    private WebApplicationFactory<Program> FactoryWith(FakeModelPriceRepository prices) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+            b.ConfigureServices(s =>
+            {
+                s.Replace(ServiceDescriptor.Singleton<IAuthRepository>(new FakeAuthRepository()));
+                s.Replace(ServiceDescriptor.Singleton<IModelPriceRepository>(prices));
+                s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
+                s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
+            }));
+
+    private static async Task<HttpClient> SignedInAs(WebApplicationFactory<Program> factory, string userId, string password)
+    {
+        using var anonymous = factory.CreateClient();
+        var client = factory.CreateClient();
+        client.UseBearer(await TestAuth.LoginAsync(anonymous, userId, password));
+        return client;
+    }
+
+    private static object Batch(string sessionId, params object[] rows) => new { sessionId, rows };
+
+    private static object Row(string date, string model, long input = 0, long cacheWrite = 0, long cacheRead = 0, long output = 0, string project = "cms") =>
+        new { usageDate = date, project, model, inputTokens = input, cacheWriteTokens = cacheWrite, cacheReadTokens = cacheRead, outputTokens = output };
+
+    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite, decimal cacheRead, decimal output) => new()
+    {
+        Model = model, EffectiveFrom = effectiveFrom,
+        InputUsdPerMTok = input, CacheWriteUsdPerMTok = cacheWrite, CacheReadUsdPerMTok = cacheRead, OutputUsdPerMTok = output,
+    };
+}
