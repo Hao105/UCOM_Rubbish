@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -21,7 +21,7 @@ import { MenuAuthorizationService } from '../../../core/services/menu-authorizat
 export class MenuAuthorizationPage implements OnInit {
   private readonly roleService = inject(AppRoleService);
   private readonly menuItemService = inject(MenuItemService);
-  private readonly authService = inject(MenuAuthorizationService);
+  private readonly grantsService = inject(MenuAuthorizationService);
   private readonly messages = inject(MessageService);
 
   readonly roles = signal<AppRole[]>([]);
@@ -29,7 +29,10 @@ export class MenuAuthorizationPage implements OnInit {
   readonly roleId = signal<string | null>(null);
   /** Leaf pkids the selected role may see. */
   readonly checked = signal<ReadonlySet<number>>(new Set());
+  /** Where the selected role's grants stand. Only 'ready' may be edited or saved: saving replaces the whole set. */
+  readonly grantsStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly saving = signal(false);
+  readonly canEdit = computed(() => this.grantsStatus() === 'ready' && !this.saving());
 
   /** Only leaves (items with a route) are grantable, grouped under their top-level group. */
   readonly groups = computed(() => {
@@ -49,25 +52,39 @@ export class MenuAuthorizationPage implements OnInit {
   private grantsSub?: Subscription;
 
   ngOnInit(): void {
-    this.roleService.getAll().subscribe({
-      next: (rows) => this.roles.set(rows),
-      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得角色' }),
-    });
-    this.menuItemService.getAll().subscribe({
-      next: (rows) => this.items.set(rows),
-      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得選單項目' }),
+    forkJoin({ roles: this.roleService.getAll(), items: this.menuItemService.getAll() }).subscribe({
+      next: ({ roles, items }) => {
+        this.roles.set(roles);
+        this.items.set(items);
+      },
+      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得角色或選單項目' }),
     });
   }
 
   selectRole(roleId: string | null): void {
+    // The role select is disabled while saving; switching back would show grants read before the save finished.
+    if (this.saving()) return;
     this.roleId.set(roleId);
+    this.loadGrants();
+  }
+
+  /** Loads the selected role's grants; also the retry after a failed load. */
+  loadGrants(): void {
+    const roleId = this.roleId();
     this.checked.set(new Set());
     // A slow reply for the previous role must not overwrite the current one.
     this.grantsSub?.unsubscribe();
-    if (!roleId) return;
-    this.grantsSub = this.authService.get(roleId).subscribe({
-      next: (res) => this.checked.set(new Set(res.menuItemIds)),
-      error: () => this.messages.add({ severity: 'error', summary: '載入失敗', detail: '無法取得此角色的授權' }),
+    if (!roleId) {
+      this.grantsStatus.set('idle');
+      return;
+    }
+    this.grantsStatus.set('loading');
+    this.grantsSub = this.grantsService.get(roleId).subscribe({
+      next: (res) => {
+        this.checked.set(new Set(res.menuItemIds));
+        this.grantsStatus.set('ready');
+      },
+      error: () => this.grantsStatus.set('error'),
     });
   }
 
@@ -76,6 +93,7 @@ export class MenuAuthorizationPage implements OnInit {
   }
 
   toggle(pkid: number, on: boolean): void {
+    if (!this.canEdit()) return;
     const next = new Set(this.checked());
     if (on) next.add(pkid);
     else next.delete(pkid);
@@ -84,16 +102,16 @@ export class MenuAuthorizationPage implements OnInit {
 
   save(): void {
     const roleId = this.roleId();
-    if (!roleId) return;
+    if (!roleId || !this.canEdit()) return;
     this.saving.set(true);
-    this.authService.save(roleId, [...this.checked()]).subscribe({
+    this.grantsService.save(roleId, [...this.checked()]).subscribe({
       next: () => {
         this.saving.set(false);
         this.messages.add({ severity: 'success', summary: '已儲存', detail: roleId });
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        const detail = err.status === 400 || err.status === 404 ? (err.error?.message ?? '資料有誤') : '請稍後再試';
+        const detail = [400, 404, 409].includes(err.status) ? (err.error?.message ?? '資料有誤') : '請稍後再試';
         this.messages.add({ severity: 'error', summary: '儲存失敗', detail });
       },
     });
