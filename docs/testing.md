@@ -28,3 +28,7 @@ Don't kill a process you didn't start.
 - Clear `sessionStorage` in `beforeEach` and `afterEach`. Seed a saved filter when the test depends on a date.
 - To test delete: `spyOn(confirm, 'confirm').and.callFake(c => { c.accept?.(); return confirm; })`.
 - Run: `cd src\CMS.NG; ng test --watch=false --browsers=ChromeHeadless`
+
+## Database scripts
+
+- `tools/db-check/Check-UsageSchema.ps1` runs `database/admin.sql` (RowAudit) and `database/usage.sql` on a throwaway LocalDB database, runs `usage.sql` again to check it is idempotent, and drops the database. It never touches any other database. See `tools/db-check/README.md`.
