@@ -1,6 +1,6 @@
 namespace CMS.API.Models;
 
-/// <summary>TokenUsageSession: one priced usage line contributed by one session (one row per session, date, project, model).</summary>
+/// <summary>TokenUsageSession: one priced usage line contributed by one session (one row per user, session, date, project, model).</summary>
 public class TokenUsageSessionRow : IRowAuditKey
 {
     public string SessionId { get; set; } = "";
@@ -14,5 +14,5 @@ public class TokenUsageSessionRow : IRowAuditKey
     public long OutputTokens { get; set; }
     public decimal CostUsd { get; set; }
 
-    public string AuditKey() => $"{SessionId}|{UsageDate:yyyy-MM-dd}|{Project}|{Model}";
+    public string AuditKey() => $"{UserId}|{SessionId}|{UsageDate:yyyy-MM-dd}|{Project}|{Model}";
 }

@@ -3,7 +3,7 @@ using CMS.API.Services;
 
 namespace CMS.API.Tests;
 
-/// <summary>In-memory IRowAuditWriter: records each Insert / Update instead of writing SQL.</summary>
+/// <summary>In-memory IRowAuditWriter: records each Insert / Update / Delete instead of writing SQL.</summary>
 public class FakeRowAuditWriter : IRowAuditWriter
 {
     public List<(string Action, string Table, object Entity)> Entries { get; } = [];
