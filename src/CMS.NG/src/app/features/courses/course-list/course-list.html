@@ -44,21 +44,21 @@
 
         <td data-field="courseId" (dblclick)="startEdit(item, 'courseId')">
           @if (isEditing(item, 'courseId')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="課程編號 Course ID" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.courseId }} }
         </td>
 
         <td data-field="prodCourseId" (dblclick)="startEdit(item, 'prodCourseId')">
           @if (isEditing(item, 'prodCourseId')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="產品課程編號 Product course ID" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.prodCourseId }} }
         </td>
 
         <td data-field="title" (dblclick)="startEdit(item, 'title')">
           @if (isEditing(item, 'title')) {
-            <input pInputText [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
+            <input pInputText aria-label="課程名稱 Title" [(ngModel)]="draft" (blur)="commit(item)" (keydown.enter)="commit(item)" (keydown.escape)="cancelEdit()" />
             @if (editError) { <small class="error">{{ editError }}</small> }
           } @else { {{ item.title }} }
         </td>
