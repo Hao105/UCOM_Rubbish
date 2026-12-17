@@ -8,3 +8,11 @@
 .qr-title {
   font-weight: 600;
 }
+
+/* Printed inside the customer sheet: the course code is already in the sheet header, so only the picture is kept. */
+@media print {
+  .qr-title,
+  p-button {
+    display: none !important;
+  }
+}

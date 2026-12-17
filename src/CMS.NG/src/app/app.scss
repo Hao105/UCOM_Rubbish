@@ -130,3 +130,22 @@
   font-size: 0.85rem;
   opacity: 0.75;
 }
+
+/* Printing any page: no sidebar, top bar or toasts. The layout is one column so the content can fill the page. */
+@media print {
+  .sidebar,
+  .topbar,
+  p-toast {
+    display: none !important;
+  }
+
+  .layout,
+  .content {
+    display: block;
+  }
+
+  .content {
+    padding: 0;
+    background: none;
+  }
+}
