@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, Router, UrlTree, provideRouter } from '@angular/router';
 import { authGuard } from './auth.guard';
-import { signIn } from './auth.test-helpers';
+import { signIn, signInPendingPasswordChange } from './auth.test-helpers';
 import { AUTH_STORAGE_KEY } from './auth.service';
 
 describe('authGuard', () => {
@@ -32,6 +32,20 @@ describe('authGuard', () => {
   it('allows navigation when a token is stored', () => {
     signIn(['User']);
     expect(run('/app-roles')).toBeTrue();
+  });
+
+  it('sends a user with a pending password change to the change-password page', () => {
+    signInPendingPasswordChange();
+
+    const result = run('/app-roles');
+
+    expect(result instanceof UrlTree).toBeTrue();
+    expect(router.serializeUrl(result as UrlTree)).toBe('/change-password');
+  });
+
+  it('lets a user with a pending password change reach the change-password page', () => {
+    signInPendingPasswordChange();
+    expect(run('/change-password')).toBeTrue();
   });
 
   it('treats an expired token as signed out and clears it', () => {
