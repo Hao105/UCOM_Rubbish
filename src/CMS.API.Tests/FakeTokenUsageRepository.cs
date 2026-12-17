@@ -80,4 +80,14 @@ public class FakeTokenUsageRepository(IRowAuditWriter audit) : ITokenUsageReposi
 
     private static (string UserId, DateOnly UsageDate, string Project, string Model) Key(TokenUsageSessionRow r) =>
         (r.UserId, r.UsageDate, r.Project, r.Model);
+
+    public Task<IEnumerable<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageDailyQuery query)
+    {
+        IEnumerable<TokenUsageDailyRow> rows = Daily;
+        if (!string.IsNullOrWhiteSpace(query.UserId)) rows = rows.Where(r => r.UserId == query.UserId.Trim());
+        if (query.UsageDateFrom is { } from) rows = rows.Where(r => r.UsageDate >= from);
+        if (query.UsageDateTo is { } to) rows = rows.Where(r => r.UsageDate <= to);
+        if (!string.IsNullOrWhiteSpace(query.Project)) rows = rows.Where(r => r.Project == query.Project.Trim());
+        return Task.FromResult<IEnumerable<TokenUsageDailyRow>>(rows.OrderBy(r => r.UsageDate).ThenBy(r => r.UserId).ThenBy(r => r.Project).ThenBy(r => r.Model).ToList());
+    }
 }

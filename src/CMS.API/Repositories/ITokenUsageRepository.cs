@@ -10,4 +10,7 @@ public interface ITokenUsageRepository
     /// update and delete. A failure rolls back the whole replacement.
     /// </summary>
     Task ReplaceSessionAsync(string userId, string sessionId, IReadOnlyList<TokenUsageSessionRow> rows);
+
+    /// <summary>Daily rollup rows matching the filters that are set. Unset filters are not applied.</summary>
+    Task<IEnumerable<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageDailyQuery query);
 }
