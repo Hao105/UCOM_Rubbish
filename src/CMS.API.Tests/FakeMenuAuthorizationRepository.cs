@@ -12,6 +12,12 @@ public class FakeMenuAuthorizationRepository(FakeMenuRepository menu, IEnumerabl
 {
     private readonly HashSet<string> _roles = roles.ToHashSet();
 
+    /// <summary>Runs just before a write, to simulate another admin's change after the controller validated.</summary>
+    public Action? BeforeWrite { get; set; }
+
+    /// <summary>Simulates UQ_RoleMenuItem (2601/2627) firing on the insert.</summary>
+    public bool DuplicateKeyOnWrite { get; set; }
+
     public Task<bool> RoleExistsAsync(string roleId) => Task.FromResult(_roles.Contains(roleId));
 
     public Task<IReadOnlyCollection<int>> GetGrantedItemIdsAsync(string roleId) =>
@@ -19,7 +25,11 @@ public class FakeMenuAuthorizationRepository(FakeMenuRepository menu, IEnumerabl
 
     public Task<MenuAuthorizationWrite> ReplaceGrantsAsync(string roleId, IReadOnlyCollection<int> menuItemIds)
     {
+        BeforeWrite?.Invoke();
         if (!_roles.Contains(roleId)) return Task.FromResult(MenuAuthorizationWrite.RoleNotFound);
+        if (menuItemIds.Any(id => !menu.Items.Any(i => i.Pkid == id && i.Route is not null)))
+            return Task.FromResult(MenuAuthorizationWrite.InvalidItem);
+        if (DuplicateKeyOnWrite) return Task.FromResult(MenuAuthorizationWrite.Conflict);
         menu.Grants[roleId] = menuItemIds.Distinct().ToList();
         return Task.FromResult(MenuAuthorizationWrite.Ok);
     }

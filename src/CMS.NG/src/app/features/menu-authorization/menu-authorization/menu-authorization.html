@@ -2,7 +2,7 @@
   <h1>選單授權 Menu authorization</h1>
   <span class="subtitle">為每個角色勾選可看到的選單項目</span>
   <div class="actions">
-    <p-button label="儲存" icon="pi pi-check" [disabled]="!roleId()" [loading]="saving()" (onClick)="save()" />
+    <p-button label="儲存" icon="pi pi-check" [disabled]="!canEdit()" [loading]="saving()" (onClick)="save()" />
   </div>
 </div>
 
@@ -11,17 +11,20 @@
     <label for="role">角色</label>
     <p-select inputId="role" [options]="roles()" optionLabel="roleName" optionValue="roleId"
               [ngModel]="roleId()" (ngModelChange)="selectRole($event)"
-              placeholder="選擇角色" appendTo="body" />
+              [disabled]="saving()" placeholder="選擇角色" appendTo="body" />
+    <small class="hint">
+      使用者同時擁有多個角色時，看到的選單是各角色項目的聯集。變更於使用者下次登入後生效。
+    </small>
   </div>
 
-  @if (roleId()) {
+  @if (grantsStatus() === 'ready') {
     @for (g of groups(); track g.group.pkid) {
       <fieldset class="group">
         <legend>{{ g.group.labelZh }} {{ g.group.labelEn }}</legend>
         @for (leaf of g.leaves; track leaf.pkid) {
           <div class="leaf">
             <p-checkbox [binary]="true" [inputId]="'leaf-' + leaf.pkid"
-                        [ngModel]="isChecked(leaf.pkid)" (ngModelChange)="toggle(leaf.pkid, $event)" />
+                        [disabled]="saving()" [ngModel]="isChecked(leaf.pkid)" (ngModelChange)="toggle(leaf.pkid, $event)" />
             <label [for]="'leaf-' + leaf.pkid">
               {{ leaf.labelZh }} {{ leaf.labelEn }} <code>{{ leaf.route }}</code>
               @if (!leaf.isActive) {
@@ -32,6 +35,13 @@
         }
       </fieldset>
     }
+  } @else if (grantsStatus() === 'loading') {
+    <p class="muted">載入授權中…</p>
+  } @else if (grantsStatus() === 'error') {
+    <div class="load-error" role="alert">
+      <span class="error">無法取得此角色的授權，因此無法編輯或儲存。</span>
+      <p-button label="重試" icon="pi pi-refresh" severity="secondary" size="small" (onClick)="loadGrants()" />
+    </div>
   } @else {
     <p class="muted">請先選擇角色。</p>
   }

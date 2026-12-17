@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -43,7 +44,8 @@ export class MenuItemForm implements OnInit {
     parentId: [null as number | null],
     labelEn: ['', [Validators.required, Validators.maxLength(100)]],
     labelZh: ['', [Validators.required, Validators.maxLength(100)]],
-    route: ['', [Validators.maxLength(200), Validators.pattern(/^\/.*/)]],
+    // Enabled only under a parent group (see the constructor).
+    route: [{ value: '', disabled: true }, [Validators.maxLength(200), Validators.pattern(/^\/.*/)]],
     icon: ['', [Validators.maxLength(100)]],
     sortOrder: [0, [Validators.required]],
     isActive: [true],
@@ -57,9 +59,17 @@ export class MenuItemForm implements OnInit {
     return this.isEdit ? Number(this.id()) : null;
   }
 
-  /** A top-level group has no route; the route field is only meaningful under a group. */
-  get hasParent(): boolean {
-    return this.form.controls.parentId.value !== null;
+  constructor() {
+    // A top-level group has no route. Clear and disable the field, so a leftover invalid value cannot block save.
+    const { parentId, route } = this.form.controls;
+    parentId.valueChanges.pipe(takeUntilDestroyed()).subscribe((parent) => {
+      if (parent === null) {
+        route.reset();
+        route.disable();
+      } else {
+        route.enable();
+      }
+    });
   }
 
   ngOnInit(): void {

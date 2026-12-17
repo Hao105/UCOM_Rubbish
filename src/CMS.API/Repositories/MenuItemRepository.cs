@@ -50,6 +50,11 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
             tx.Rollback();
             return (MenuItemWrite.RouteTaken, 0);
         }
+        catch (SqlException ex) when (ex.Number == 547) // FK_MenuItem_Parent
+        {
+            tx.Rollback();
+            return (MenuItemWrite.ParentNotFound, 0);
+        }
     }
 
     public async Task<MenuItemWrite> UpdateAsync(MenuItemRequest request)
@@ -63,17 +68,30 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
         try
         {
-            await conn.ExecuteAsync("""
+            var rows = await conn.ExecuteAsync("""
                 UPDATE MenuItem
                 SET ParentId = @ParentId, LabelEn = @LabelEn, LabelZh = @LabelZh,
                     Route = @Route, Icon = @Icon, SortOrder = @SortOrder, IsActive = @IsActive
                 WHERE pkid = @Pkid
                 """, request, tx);
+            if (rows == 0) return MenuItemWrite.NotFound;
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {
             tx.Rollback();
             return MenuItemWrite.RouteTaken;
+        }
+        catch (SqlException ex) when (ex.Number == 547) // FK_MenuItem_Parent
+        {
+            tx.Rollback();
+            return MenuItemWrite.ParentNotFound;
+        }
+
+        // Only leaves can be granted. Checked after the UPDATE, whose row lock makes a concurrent grant save wait.
+        if (before.Route is not null && request.Route is null && await IsGrantedAsync(conn, tx, request.Pkid))
+        {
+            tx.Rollback();
+            return MenuItemWrite.Granted;
         }
 
         var after = await LoadAsync(conn, tx, request.Pkid);
@@ -93,7 +111,8 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
 
         try
         {
-            await conn.ExecuteAsync("DELETE FROM MenuItem WHERE pkid = @pkid", new { pkid }, tx);
+            var rows = await conn.ExecuteAsync("DELETE FROM MenuItem WHERE pkid = @pkid", new { pkid }, tx);
+            if (rows == 0) return MenuItemDelete.NotFound;
         }
         catch (SqlException ex) when (ex.Number == 547)
         {
@@ -105,6 +124,9 @@ public class MenuItemRepository(IDbConnectionFactory db, IRowAuditWriter audit) 
         tx.Commit();
         return MenuItemDelete.Deleted;
     }
+
+    private static async Task<bool> IsGrantedAsync(IDbConnection conn, IDbTransaction tx, int pkid) =>
+        await conn.ExecuteScalarAsync<int>("SELECT COUNT(1) FROM RoleMenuItem WHERE MenuItemId = @pkid", new { pkid }, tx) > 0;
 
     /// <summary>Reads one row inside the caller's transaction, so before/after see the same state as the change.</summary>
     private static Task<MenuItem?> LoadAsync(IDbConnection conn, IDbTransaction tx, int pkid) =>

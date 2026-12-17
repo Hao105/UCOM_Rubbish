@@ -19,6 +19,13 @@
   padding: 4px 0;
 }
 
+.load-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hint,
 .muted {
   color: #6b7280;
 }

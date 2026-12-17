@@ -2,7 +2,7 @@ using CMS.API.Models;
 
 namespace CMS.API.Repositories;
 
-public enum MenuItemWrite { Ok, NotFound, RouteTaken }
+public enum MenuItemWrite { Ok, NotFound, RouteTaken, ParentNotFound, Granted }
 
 public enum MenuItemDelete { Deleted, NotFound, Referenced }
 
@@ -14,9 +14,10 @@ public interface IMenuItemRepository
 
     Task<MenuItem?> GetByIdAsync(int pkid);
 
-    /// <summary>Inserts the item. RouteTaken when another item already has the route (unique index).</summary>
+    /// <summary>Inserts the item. RouteTaken when another item already has the route (unique index); ParentNotFound when the parent is gone (FK).</summary>
     Task<(MenuItemWrite Status, int Pkid)> CreateAsync(MenuItemRequest request);
 
+    /// <summary>As CreateAsync, plus Granted when a leaf that a role still has would become a group (its route removed).</summary>
     Task<MenuItemWrite> UpdateAsync(MenuItemRequest request);
 
     /// <summary>Referenced when it still has children (FK) or role grants (FK).</summary>

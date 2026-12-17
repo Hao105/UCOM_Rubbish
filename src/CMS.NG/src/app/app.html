@@ -33,15 +33,13 @@
             }
           }
         }
-      @if (menuStatus() === 'ready' && menu().length === 0) {
         @if (!collapsed()) {
-          <p class="empty-menu">目前沒有可用的選單<br /><small>No menu is available for your account.</small></p>
+          @if (menuStatus() === 'ready' && menu().length === 0) {
+            <p class="empty-menu">目前沒有可用的選單<br /><small>No menu is available for your account.</small></p>
+          } @else if (menuStatus() === 'error') {
+            <p class="empty-menu">無法載入選單 Could not load the menu.</p>
+          }
         }
-      } @else if (menuStatus() === 'error') {
-        @if (!collapsed()) {
-          <p class="empty-menu">無法載入選單 Could not load the menu.</p>
-        }
-      }
       </nav>
     </aside>
 

@@ -85,6 +85,34 @@ describe('MenuItemForm', () => {
     expect(service.create.calls.mostRecent().args[0].route).toBeNull();
   });
 
+  it('disables the route until a parent group is chosen', async () => {
+    await create();
+    const route = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#route')!;
+    expect(route.disabled).toBeTrue();
+
+    component.form.controls.parentId.setValue(1);
+
+    expect(route.disabled).toBeFalse();
+  });
+
+  it('saves as a group after an invalid route was typed and the parent cleared', async () => {
+    await create();
+    component.form.patchValue({ parentId: 1, labelEn: 'Reports', labelZh: '報表', route: 'no-slash', sortOrder: 1 });
+
+    component.form.controls.parentId.setValue(null);
+    expect(component.form.controls.route.value).toBe('');
+    component.save();
+
+    expect(service.create).toHaveBeenCalledTimes(1);
+    expect(service.create.calls.mostRecent().args[0].route).toBeNull();
+  });
+
+  it('loading a leaf leaves its route editable', async () => {
+    await create('2');
+    expect(component.form.controls.route.enabled).toBeTrue();
+    expect(component.form.controls.route.value).toBe('/courses');
+  });
+
   it('does not save when the route is not absolute', async () => {
     await create();
     component.form.patchValue({ parentId: 1, labelEn: 'X', labelZh: 'X', route: 'courses', sortOrder: 1 });

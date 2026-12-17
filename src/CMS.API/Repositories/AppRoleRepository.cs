@@ -3,6 +3,7 @@ using CMS.API.Data;
 using CMS.API.Models;
 using CMS.API.Services;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace CMS.API.Repositories;
 
@@ -120,20 +121,30 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         return true;
     }
 
-    public async Task<bool> DeleteAsync(int pkid)
+    public async Task<AppRoleDelete> DeleteAsync(int pkid)
     {
         using var conn = db.Create();
         conn.Open();
         using var tx = conn.BeginTransaction();
 
         var before = await LoadAsync(conn, tx, pkid);
-        if (before is null) return false;
+        if (before is null) return AppRoleDelete.NotFound;
 
-        await conn.ExecuteAsync("DELETE FROM AppUserRole WHERE RoleId = @roleId", new { roleId = before.RoleId }, tx);
-        await conn.ExecuteAsync("DELETE FROM AppRole WHERE pkid = @pkid", new { pkid }, tx);
+        try
+        {
+            await conn.ExecuteAsync("DELETE FROM AppUserRole WHERE RoleId = @roleId", new { roleId = before.RoleId }, tx);
+            var rows = await conn.ExecuteAsync("DELETE FROM AppRole WHERE pkid = @pkid", new { pkid }, tx);
+            if (rows == 0) return AppRoleDelete.NotFound;
+        }
+        catch (SqlException ex) when (ex.Number == 547) // FK: still referenced (RoleMenuItem)
+        {
+            tx.Rollback(); // also restores the AppUserRole rows
+            return AppRoleDelete.Referenced;
+        }
+
         await audit.LogDeleteAsync(conn, tx, "AppRole", before);
         tx.Commit();
-        return true;
+        return AppRoleDelete.Deleted;
     }
 
     /// <summary>Reads one row inside the caller's transaction (UserCount is included, n-n user list is not).</summary>

@@ -8,6 +8,8 @@ namespace CMS.API.Services;
 /// </summary>
 public static class MenuItemRules
 {
+    public const string ParentNotFoundMessage = "上層群組不存在。";
+
     public static string? Validate(MenuItemRequest request, IReadOnlyCollection<MenuItem> all)
     {
         if (string.IsNullOrWhiteSpace(request.LabelEn) || string.IsNullOrWhiteSpace(request.LabelZh))
@@ -27,7 +29,7 @@ public static class MenuItemRules
 
         var parent = all.FirstOrDefault(p => p.Pkid == request.ParentId);
         if (parent is null)
-            return "上層群組不存在。";
+            return ParentNotFoundMessage;
         if (parent.ParentId is not null || parent.Route is not null)
             return "只能放在頂層群組底下。";
 
