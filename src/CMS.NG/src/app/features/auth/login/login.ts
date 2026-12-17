@@ -34,7 +34,7 @@ export class Login {
       next: () => {
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         // Only in-app paths; never an external URL.
-        this.router.navigateByUrl(returnUrl?.startsWith('/') && !returnUrl.startsWith('/login') ? returnUrl : '/');
+        this.router.navigateByUrl(returnUrl?.startsWith('/') && !returnUrl.startsWith('/login') ? returnUrl : '/').catch((err: unknown) => console.error(err));
       },
       error: (err: unknown) => {
         this.submitting.set(false);
