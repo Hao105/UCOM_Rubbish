@@ -12,6 +12,7 @@ namespace CMS.API.Tests;
 public class TokenUsageQueryTests : IDisposable
 {
     private const string Sonnet = "claude-sonnet-4";
+    private const string Haiku = "claude-haiku-4";
 
     private readonly FakeRowAuditWriter _audit = new();
     private readonly FakeTokenUsageRepository _usage;
@@ -31,6 +32,11 @@ public class TokenUsageQueryTests : IDisposable
                     {
                         Model = Sonnet, EffectiveFrom = new DateOnly(2026, 1, 1),
                         InputUsdPerMTok = 3m, CacheWrite5mUsdPerMTok = 3.75m, CacheWrite1hUsdPerMTok = 6m, CacheReadUsdPerMTok = 0.30m, OutputUsdPerMTok = 15m,
+                    },
+                    new ModelPrice
+                    {
+                        Model = Haiku, EffectiveFrom = new DateOnly(2026, 1, 1),
+                        InputUsdPerMTok = 1m, CacheWrite5mUsdPerMTok = 1.25m, CacheWrite1hUsdPerMTok = 2m, CacheReadUsdPerMTok = 0.10m, OutputUsdPerMTok = 5m,
                     })));
                 s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
                 s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
@@ -121,9 +127,50 @@ public class TokenUsageQueryTests : IDisposable
     {
         await SeedThreeRows();
 
-        var rows = await Query(new { userId = "", project = "  " });
+        var rows = await Query(new { userId = "", project = "  ", model = "  " });
 
         Assert.Equal(3, rows.Count);
+    }
+
+    [Fact]
+    public async Task ModelFilter_ReturnsOnlyThatModelsRows()
+    {
+        await SeedThreeRows();
+        await SubmitAs("alice", AlicePassword, "s4", Row("2026-06-04", "cms", model: Haiku, input: 1_000_000));
+
+        var rows = await Query(new { model = Haiku });
+
+        Assert.Equal(Haiku, Assert.Single(rows).Model);
+    }
+
+    [Fact]
+    public async Task ModelFilter_NoMatch_ReturnsEmpty()
+    {
+        await SeedThreeRows();
+
+        var rows = await Query(new { model = Haiku });
+
+        Assert.Empty(rows);
+    }
+
+    [Fact]
+    public async Task ModelFilter_IsCombinedWithOtherFilters()
+    {
+        await SeedThreeRows();
+        await SubmitAs("alice", AlicePassword, "s4", Row("2026-06-04", "cms", model: Haiku, input: 1_000_000));
+        await SubmitAs("alice", AlicePassword, "s5", Row("2026-06-05", "portal", model: Haiku, input: 1_000_000));
+
+        var rows = await Query(new { model = Haiku, project = "cms" });
+
+        Assert.Equal(new DateOnly(2026, 6, 4), Assert.Single(rows).UsageDate);
+    }
+
+    [Fact]
+    public async Task ModelFilter_IsForbiddenForNonAdmin()
+    {
+        var res = await _nonAdmin.PostAsJsonAsync("/api/token-usage/query", new { model = Haiku });
+
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
     }
 
     private const string AlicePassword = FakeAuthRepository.AlicePassword;

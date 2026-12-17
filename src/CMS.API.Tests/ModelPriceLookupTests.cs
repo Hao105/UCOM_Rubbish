@@ -1,5 +1,6 @@
 using CMS.API.Models;
 using CMS.API.Services;
+using static CMS.API.Tests.TokenUsageTestPrices;
 
 namespace CMS.API.Tests;
 
@@ -97,15 +98,4 @@ public class ModelPriceLookupTests
     private static decimal Input(ModelPriceLookupResult result) =>
         Assert.IsType<ModelPriceFound>(result).Price.InputUsdPerMTok;
 
-    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, bool longPrompt = false) => new()
-    {
-        Model = model,
-        EffectiveFrom = effectiveFrom,
-        LongPrompt = longPrompt,
-        InputUsdPerMTok = input,
-        CacheWrite5mUsdPerMTok = 0m,
-        CacheWrite1hUsdPerMTok = 0m,
-        CacheReadUsdPerMTok = 0m,
-        OutputUsdPerMTok = 0m,
-    };
 }

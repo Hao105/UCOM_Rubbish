@@ -1,0 +1,93 @@
+<section class="token-usage-page">
+  <h1>用量 Token Usage</h1>
+
+  <form class="filters" (ngSubmit)="search()">
+    <div class="field">
+      <label for="tu-user">使用者</label>
+      <p-select inputId="tu-user" name="userId" [(ngModel)]="form.userId" [options]="users()" optionLabel="userName" optionValue="userId"
+                placeholder="全部使用者" [showClear]="true" [filter]="true" filterBy="userName,userId" appendTo="body" />
+    </div>
+
+    <div class="field">
+      <label for="tu-from">日期起</label>
+      <p-datepicker inputId="tu-from" name="from" [(ngModel)]="form.from" dateFormat="yy-mm-dd" appendTo="body" />
+    </div>
+
+    <div class="field">
+      <label for="tu-to">日期迄</label>
+      <p-datepicker inputId="tu-to" name="to" [(ngModel)]="form.to" dateFormat="yy-mm-dd" appendTo="body" />
+    </div>
+
+    <div class="field">
+      <label for="tu-project">專案</label>
+      <input pInputText id="tu-project" name="project" [(ngModel)]="form.project" />
+    </div>
+
+    <div class="field">
+      <label for="tu-model">模型</label>
+      <input pInputText id="tu-model" name="model" [(ngModel)]="form.model" />
+    </div>
+
+    <div class="actions">
+      <p-button type="submit" label="查詢" icon="pi pi-search" [loading]="loading()" />
+      <p-button type="button" label="清除" icon="pi pi-filter-slash" severity="secondary" (onClick)="reset()" />
+    </div>
+
+    @if (error()) {
+      <p class="filter-error" role="alert">{{ error() }}</p>
+    }
+  </form>
+
+  @if (loading()) {
+    <p class="table-state" role="status">載入中…</p>
+  } @else if (loadError()) {
+    <p class="table-state table-state-error" role="alert">{{ loadError() }}</p>
+  } @else if (rows().length === 0) {
+    <p class="table-state">沒有資料</p>
+  } @else {
+    <p-table [value]="rows()" styleClass="p-datatable-gridlines usage-table">
+      <ng-template #header>
+        <tr>
+          <th>日期</th>
+          <th>使用者</th>
+          <th>專案</th>
+          <th>模型</th>
+          <th class="num">
+            輸入（含快取）
+            <small class="column-note">已包含快取寫入與快取讀取</small>
+          </th>
+          <th class="num">5 分鐘快取寫入</th>
+          <th class="num">1 小時快取寫入</th>
+          <th class="num">快取讀取</th>
+          <th class="num">輸出</th>
+          <th class="num">費用（美元）</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr>
+          <td>{{ row.usageDate }}</td>
+          <td>{{ displayUser(row.userId) }}</td>
+          <td>{{ row.project }}</td>
+          <td>{{ row.model }}</td>
+          <td class="num">{{ row.tokensIn | number: '1.0-0' }}</td>
+          <td class="num">{{ row.cacheWrite5mTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ row.cacheWrite1hTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ row.cacheReadTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ row.tokensOut | number: '1.0-0' }}</td>
+          <td class="num">{{ row.costUsd | number: '1.4-4' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #footer>
+        <tr class="totals-row">
+          <td colspan="4">合計</td>
+          <td class="num">{{ totals().tokensIn | number: '1.0-0' }}</td>
+          <td class="num">{{ totals().cacheWrite5mTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ totals().cacheWrite1hTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ totals().cacheReadTokens | number: '1.0-0' }}</td>
+          <td class="num">{{ totals().tokensOut | number: '1.0-0' }}</td>
+          <td class="num">{{ totals().costUsd | number: '1.4-4' }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</section>
