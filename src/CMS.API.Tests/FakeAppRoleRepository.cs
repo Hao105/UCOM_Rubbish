@@ -15,6 +15,9 @@ public class FakeAppRoleRepository : IAppRoleRepository
     private readonly Dictionary<string, List<string>> _userRoles = new() { ["Admin"] = ["helen"] };
     private int _nextPkid = 4;
 
+    /// <summary>RoleIds that still have RoleMenuItem rows (FK_RoleMenuItem_AppRole blocks their delete).</summary>
+    public HashSet<string> RolesWithMenuGrants { get; } = [];
+
     public IReadOnlyList<AppRole> Roles => _roles;
     public IReadOnlyList<string> UsersOf(string roleId) => _userRoles.GetValueOrDefault(roleId) ?? [];
 
@@ -69,13 +72,14 @@ public class FakeAppRoleRepository : IAppRoleRepository
         return Task.FromResult(true);
     }
 
-    public Task<bool> DeleteAsync(int pkid)
+    public Task<AppRoleDelete> DeleteAsync(int pkid)
     {
         var r = _roles.FirstOrDefault(x => x.Pkid == pkid);
-        if (r is null) return Task.FromResult(false);
+        if (r is null) return Task.FromResult(AppRoleDelete.NotFound);
+        if (RolesWithMenuGrants.Contains(r.RoleId)) return Task.FromResult(AppRoleDelete.Referenced);
         _roles.Remove(r);
         _userRoles.Remove(r.RoleId);
-        return Task.FromResult(true);
+        return Task.FromResult(AppRoleDelete.Deleted);
     }
 
     private AppRole WithCount(AppRole r) => new()

@@ -40,5 +40,10 @@ public class AppRolesController(IAppRoleRepository repo) : ControllerBase
 
     [HttpDelete("{id:int}")]
     public async Task<ActionResult> Delete(int id) =>
-        await repo.DeleteAsync(id) ? NoContent() : NotFound();
+        await repo.DeleteAsync(id) switch
+        {
+            AppRoleDelete.Deleted => NoContent(),
+            AppRoleDelete.Referenced => Conflict(new { message = "此角色仍有選單授權，無法刪除。請先在「選單授權」取消授權。" }),
+            _ => NotFound(),
+        };
 }

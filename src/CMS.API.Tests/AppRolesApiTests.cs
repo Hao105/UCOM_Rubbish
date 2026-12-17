@@ -178,6 +178,20 @@ public class AppRolesApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_RoleWithMenuGrants_Returns409WithMessage_AndKeepsTheRoleAndItsUsers()
+    {
+        _repo.RolesWithMenuGrants.Add("Admin");
+
+        var res = await _client.DeleteAsync("/api/app-roles/1");
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        Assert.Contains("選單授權", body!["message"]);
+        Assert.Contains(_repo.Roles, r => r.RoleId == "Admin");
+        Assert.Equal(["helen"], _repo.UsersOf("Admin"));
+    }
+
+    [Fact]
     public async Task Delete_UnknownPkid_Returns404()
     {
         var res = await _client.DeleteAsync("/api/app-roles/999");
