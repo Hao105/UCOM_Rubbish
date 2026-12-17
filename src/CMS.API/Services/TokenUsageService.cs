@@ -8,16 +8,24 @@ public abstract record TokenUsageSubmitResult;
 /// <summary>The batch was stored.</summary>
 public sealed record TokenUsageSubmitted(int RowsStored, decimal TotalCostUsd) : TokenUsageSubmitResult;
 
+/// <summary>The batch breaks a validation rule. Nothing is stored.</summary>
+public sealed record TokenUsageInvalid(string Message) : TokenUsageSubmitResult;
+
 /// <summary>A row's model has no price effective on its usage date.</summary>
 public sealed record TokenUsagePriceNotFound(string Model, DateOnly UsageDate) : TokenUsageSubmitResult;
 
 /// <summary>Prices a submitted batch and stores it. The user comes from the caller (the JWT claim), never the body.</summary>
-public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository repo)
+public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository repo, TimeProvider clock)
 {
     public Task<IEnumerable<TokenUsageDailyRow>> QueryDailyAsync(TokenUsageDailyQuery query) => repo.QueryDailyAsync(query);
 
     public async Task<TokenUsageSubmitResult> SubmitAsync(string userId, TokenUsageSubmitRequest request)
     {
+        var today = TokenUsageRules.TaipeiDate(clock.GetUtcNow());
+        var violation = TokenUsageRules.FirstViolation(request, today);
+        if (violation is not null)
+            return new TokenUsageInvalid(violation);
+
         var rows = new List<TokenUsageSessionRow>();
         foreach (var row in request.Rows)
         {

@@ -34,6 +34,8 @@ public class TokenUsageQueryTests : IDisposable
                     })));
                 s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
                 s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
+                // Fixed server clock (2026-06-15 12:00 Taipei) so the usage date window is deterministic.
+                s.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 6, 15, 4, 0, 0, TimeSpan.Zero))));
             }));
 
         // carol is active with no roles, so she is a signed-in non-admin.
