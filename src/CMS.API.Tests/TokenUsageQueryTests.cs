@@ -1,0 +1,154 @@
+using System.Net;
+using System.Net.Http.Json;
+using CMS.API.Models;
+using CMS.API.Repositories;
+using CMS.API.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace CMS.API.Tests;
+
+public class TokenUsageQueryTests : IDisposable
+{
+    private const string Sonnet = "claude-sonnet-4";
+
+    private readonly FakeRowAuditWriter _audit = new();
+    private readonly FakeTokenUsageRepository _usage;
+    private readonly WebApplicationFactory<Program> _factory;
+    private readonly HttpClient _nonAdmin;
+    private readonly HttpClient _adminClient;
+
+    public TokenUsageQueryTests()
+    {
+        _usage = new FakeTokenUsageRepository(_audit);
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+            b.ConfigureServices(s =>
+            {
+                s.Replace(ServiceDescriptor.Singleton<IAuthRepository>(new FakeAuthRepository()));
+                s.Replace(ServiceDescriptor.Singleton<IModelPriceRepository>(new FakeModelPriceRepository(
+                    new ModelPrice
+                    {
+                        Model = Sonnet, EffectiveFrom = new DateOnly(2026, 1, 1),
+                        InputUsdPerMTok = 3m, CacheWriteUsdPerMTok = 3.75m, CacheReadUsdPerMTok = 0.30m, OutputUsdPerMTok = 15m,
+                    })));
+                s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
+                s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
+            }));
+
+        // carol is active with no roles, so she is a signed-in non-admin.
+        _nonAdmin = _factory.CreateClient();
+        _nonAdmin.UseBearer(TestAuth.LoginAsync(_factory.CreateClient(), "carol", "Carol#Test1").GetAwaiter().GetResult());
+
+        // alice has the Admin role.
+        _adminClient = _factory.CreateClient();
+        _adminClient.UseBearer(TestAuth.LoginAsync(_factory.CreateClient(), "alice", FakeAuthRepository.AlicePassword).GetAwaiter().GetResult());
+    }
+
+    public void Dispose()
+    {
+        _adminClient.Dispose();
+        _nonAdmin.Dispose();
+        _factory.Dispose();
+    }
+
+    [Fact]
+    public async Task NonAdmin_IsForbidden()
+    {
+        var res = await _nonAdmin.PostAsJsonAsync("/api/token-usage/query", new { });
+
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task NoFilters_ReturnsEveryDailyRow_WithAllFields()
+    {
+        // alice 2026-06-01 cms: tokensIn = 1e6 + 2e5 + 5e6 = 6,200,000; cost = 6.75 USD (see TokenUsageSubmitTests for the rates).
+        await SubmitAs("alice", AlicePassword, "s1", Row("2026-06-01", "cms", input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000));
+        await SubmitAs("alice", AlicePassword, "s2", Row("2026-06-02", "portal", input: 1_000_000));
+        await SubmitAs("carol", "Carol#Test1", "s3", Row("2026-06-03", "cms", input: 1_000_000));
+
+        var rows = await Query(new { });
+
+        Assert.Equal(3, rows.Count);
+        var first = rows[0];
+        Assert.Equal("alice", first.UserId);
+        Assert.Equal(new DateOnly(2026, 6, 1), first.UsageDate);
+        Assert.Equal("cms", first.Project);
+        Assert.Equal(Sonnet, first.Model);
+        Assert.Equal(6_200_000, first.TokensIn);
+        Assert.Equal(200_000, first.CacheWriteTokens);
+        Assert.Equal(5_000_000, first.CacheReadTokens);
+        Assert.Equal(100_000, first.TokensOut);
+        Assert.Equal(6.75m, first.CostUsd);
+    }
+
+    [Fact]
+    public async Task UserFilter_ReturnsOnlyThatUsersRows()
+    {
+        await SeedThreeRows();
+
+        var rows = await Query(new { userId = "carol" });
+
+        Assert.Equal(["carol"], rows.Select(r => r.UserId).Distinct().ToArray());
+        Assert.Equal(1, rows.Count);
+    }
+
+    [Fact]
+    public async Task DateRange_IsInclusiveOnBothEnds()
+    {
+        await SeedThreeRows(); // dates 06-01 (alice cms), 06-02 (alice portal), 06-03 (carol cms)
+
+        var rows = await Query(new { usageDateFrom = "2026-06-02", usageDateTo = "2026-06-03" });
+
+        Assert.Equal([new DateOnly(2026, 6, 2), new DateOnly(2026, 6, 3)], rows.Select(r => r.UsageDate).ToArray());
+    }
+
+    [Fact]
+    public async Task ProjectFilter_ReturnsOnlyThatProjectsRows()
+    {
+        await SeedThreeRows();
+
+        var rows = await Query(new { project = "portal" });
+
+        Assert.Equal(["portal"], rows.Select(r => r.Project).Distinct().ToArray());
+        Assert.Equal(1, rows.Count);
+    }
+
+    [Fact]
+    public async Task BlankFilters_AreNotApplied()
+    {
+        await SeedThreeRows();
+
+        var rows = await Query(new { userId = "", project = "  " });
+
+        Assert.Equal(3, rows.Count);
+    }
+
+    private const string AlicePassword = FakeAuthRepository.AlicePassword;
+
+    private async Task SeedThreeRows()
+    {
+        await SubmitAs("alice", AlicePassword, "s1", Row("2026-06-01", "cms", input: 1_000_000));
+        await SubmitAs("alice", AlicePassword, "s2", Row("2026-06-02", "portal", input: 1_000_000));
+        await SubmitAs("carol", "Carol#Test1", "s3", Row("2026-06-03", "cms", input: 1_000_000));
+    }
+
+    private async Task SubmitAs(string userId, string password, string sessionId, object row)
+    {
+        using var client = _factory.CreateClient();
+        client.UseBearer(await TestAuth.LoginAsync(_factory.CreateClient(), userId, password));
+        var res = await client.PostAsJsonAsync("/api/token-usage", new { sessionId, rows = new[] { row } });
+        res.EnsureSuccessStatusCode();
+    }
+
+    private async Task<List<TokenUsageDailyRow>> Query(object filter)
+    {
+        var res = await _adminClient.PostAsJsonAsync("/api/token-usage/query", filter);
+        res.EnsureSuccessStatusCode();
+        return (await res.Content.ReadFromJsonAsync<List<TokenUsageDailyRow>>())!;
+    }
+
+    private static object Row(string date, string project, string model = Sonnet, long input = 0, long cacheWrite = 0, long cacheRead = 0, long output = 0) =>
+        new { usageDate = date, project, model, inputTokens = input, cacheWriteTokens = cacheWrite, cacheReadTokens = cacheRead, outputTokens = output };
+}
