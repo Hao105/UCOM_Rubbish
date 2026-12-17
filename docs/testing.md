@@ -29,6 +29,10 @@ Don't kill a process you didn't start.
 - To test delete: `spyOn(confirm, 'confirm').and.callFake(c => { c.accept?.(); return confirm; })`.
 - Run: `cd src\CMS.NG; ng test --watch=false --browsers=ChromeHeadless`
 
+## Red-first evidence
+
+- Any implementation report for a ticket must include two test runs: the output of the new test run before the implementation, showing it fail, and the output of the same run after the implementation, showing it pass.
+
 ## Database scripts
 
 - `tools/db-check/Check-UsageSchema.ps1` runs `database/admin.sql` (RowAudit) and `database/usage.sql` on a throwaway LocalDB database, runs `usage.sql` again to check it is idempotent, and drops the database. It never touches any other database. See `tools/db-check/README.md`.
