@@ -145,8 +145,118 @@ public class TokenUsageSubmitTests : IDisposable
             _audit.Entries.Select(e => (e.Action, e.Table)).ToArray());
     }
 
-    /// <summary>A factory with the fakes wired in, so no database is touched. Each factory gets its own fake state.</summary>
-    private WebApplicationFactory<Program> FactoryWith(FakeModelPriceRepository prices) =>
+    [Fact]
+    public async Task NegativeCount_Returns400_NamingTheField_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, cacheRead: -1)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("CacheReadTokens", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task MissingSessionId_Returns400_NamingTheField_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("", Row("2026-06-01", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("SessionId", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task EmptyBatch_Returns400_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("Rows", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task UsageDateMoreThan30DaysBeforeTaipeiToday_Returns400_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        // Clock is 2026-06-15 12:00 Taipei, so the window starts 2026-05-16. 2026-05-15 is outside it.
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-05-15", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("UsageDate", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task UsageDateAfterTaipeiTomorrow_Returns400_AndStoresNothing()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        // The window ends at Taipei tomorrow, 2026-06-16. 2026-06-17 is outside it.
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-17", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("UsageDate", await res.Content.ReadAsStringAsync());
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+    }
+
+    [Fact]
+    public async Task UsageDatesOnTheWindowEdges_TaipeiTodayMinus30AndTomorrow_AreAccepted()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-05-16", Sonnet, input: 1),
+            Row("2026-06-16", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(2, _usage.Sessions.Count);
+    }
+
+    [Fact]
+    public async Task WindowIsAnchoredOnTaipeiDate_NotTheUtcDate()
+    {
+        // 2026-06-15 17:30 UTC is 2026-06-16 01:30 in Taipei. Taipei tomorrow is 2026-06-17, which a UTC-based window would reject.
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m)),
+            new DateTimeOffset(2026, 6, 15, 17, 30, 0, TimeSpan.Zero));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-17", Sonnet, input: 1)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task BatchWithOneRowOutsideTheWindow_Returns400_AndWritesNoRowsOrAudit()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 1_000_000),
+            Row("2026-07-01", Sonnet, input: 1_000_000)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Empty(_usage.Sessions);
+        Assert.Empty(_usage.Daily);
+        Assert.Empty(_audit.Entries);
+    }
+
+    /// <summary>A factory with the fakes wired in, so no database is touched. Each factory gets its own fake state.
+    /// The server clock defaults to 2026-06-15 12:00 Taipei so the date window is deterministic.</summary>
+    private WebApplicationFactory<Program> FactoryWith(FakeModelPriceRepository prices, DateTimeOffset? utcNow = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             b.ConfigureServices(s =>
             {
@@ -154,6 +264,8 @@ public class TokenUsageSubmitTests : IDisposable
                 s.Replace(ServiceDescriptor.Singleton<IModelPriceRepository>(prices));
                 s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
                 s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
+                s.Replace(ServiceDescriptor.Singleton<TimeProvider>(
+                    new FakeTimeProvider(utcNow ?? new DateTimeOffset(2026, 6, 15, 4, 0, 0, TimeSpan.Zero))));
             }));
 
     private static async Task<HttpClient> SignedInAs(WebApplicationFactory<Program> factory, string userId, string password)

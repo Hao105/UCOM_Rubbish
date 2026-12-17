@@ -19,6 +19,8 @@ public class TokenUsageController(TokenUsageService usage) : ControllerBase
         var result = await usage.SubmitAsync(userId, request);
         if (result is TokenUsageSubmitted stored)
             return Ok(new TokenUsageSubmitResponse { RowsStored = stored.RowsStored, TotalCostUsd = stored.TotalCostUsd });
+        if (result is TokenUsageInvalid invalid)
+            return BadRequest(new { message = invalid.Message });
         if (result is TokenUsagePriceNotFound missing)
             return BadRequest(new { message = $"no price for model {missing.Model} effective on {missing.UsageDate:yyyy-MM-dd}" });
         return BadRequest();
