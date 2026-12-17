@@ -17,6 +17,20 @@ export function parseIso(s: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Add whole days, keeping the local date. */
+export function addDays(d: Date, days: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+/**
+ * Today's calendar date in Taipei (fixed UTC+8, no DST), as a local-midnight Date.
+ * Computed from the clock, so it does not depend on the browser's time zone.
+ */
+export function taipeiToday(now: Date = new Date()): Date {
+  const shifted = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return new Date(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+}
+
 /** Add whole years, keeping the local date. */
 export function addYears(d: Date, years: number): Date {
   const result = new Date(d);
