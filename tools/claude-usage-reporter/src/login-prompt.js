@@ -1,9 +1,7 @@
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
-import { createReadStream, createWriteStream } from 'node:fs';
 
-// Asks the developer for user id and password on the controlling terminal.
-// The hook's own stdin carries the JSON payload, so we cannot read it there.
+// Asks the developer for user id and password. Only login.js uses it: the hook never prompts.
 // The password is returned to the caller only; it is never stored or logged.
 export async function promptCredentials({ input, output, defaultUserId = '' }) {
   let hidden = false;
@@ -30,18 +28,3 @@ export async function promptCredentials({ input, output, defaultUserId = '' }) {
     rl.close();
   }
 }
-
-// Opens the controlling terminal for prompts, or returns null when there is none.
-export function openTerminal() {
-  const path = process.platform === 'win32' ? 'CON' : '/dev/tty';
-  try {
-    const input = createReadStream(path);
-    const output = createWriteStream(path);
-    input.on('error', () => {});
-    output.on('error', () => {});
-    return { input, output };
-  } catch {
-    return null;
-  }
-}
-

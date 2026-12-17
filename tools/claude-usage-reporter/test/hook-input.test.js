@@ -19,3 +19,7 @@ test('reads session id, transcript path and cwd from the SessionEnd hook input',
 test('rejects hook input without a transcript path', () => {
   assert.throws(() => parseHookInput(JSON.stringify({ session_id: 'abc' })), /transcript_path/);
 });
+
+test('rejects hook input without a session id', () => {
+  assert.throws(() => parseHookInput(JSON.stringify({ transcript_path: '/t/abc.jsonl' })), /session_id/);
+});

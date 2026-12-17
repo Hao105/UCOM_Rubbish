@@ -1,17 +1,11 @@
-import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
-// The project root is the git repository root when the directory is inside one,
-// otherwise the working directory itself. `git` is injectable for tests.
-export function resolveProjectRoot(cwd, git = defaultGit) {
-  try {
-    const top = git(['-C', cwd, 'rev-parse', '--show-toplevel']).trim();
-    if (top !== '') return top;
-  } catch {
-    // Not a git repository (or git is not installed): fall through.
+// The project root is the git repository root when the directory is inside one, otherwise the directory itself.
+// Looks for `.git` (a folder, or a file in a worktree) instead of running git, to stay inside the hook's time budget.
+export function resolveProjectRoot(cwd) {
+  for (let dir = cwd; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return dir;
+    if (dirname(dir) === dir) return cwd;
   }
-  return cwd;
-}
-
-function defaultGit(args) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 }

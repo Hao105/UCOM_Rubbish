@@ -1,18 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { resolveProjectRoot } from '../src/project-root.js';
 
-test('project root is the git repository root when git reports one', () => {
-  const git = (args) => {
-    assert.deepEqual(args, ['-C', 'C:\\work\\my-app\\src', 'rev-parse', '--show-toplevel']);
-    return 'C:/work/my-app\n';
-  };
-  assert.equal(resolveProjectRoot('C:\\work\\my-app\\src', git), 'C:/work/my-app');
+const temp = () => mkdtempSync(join(tmpdir(), 'root-'));
+
+test('project root is the nearest folder that holds a git repository', () => {
+  const repo = temp();
+  mkdirSync(join(repo, '.git'));
+  mkdirSync(join(repo, 'src', 'deep'), { recursive: true });
+  assert.equal(resolveProjectRoot(join(repo, 'src', 'deep')), repo);
+});
+
+test('a git worktree, where .git is a file, is its own root', () => {
+  const tree = temp();
+  writeFileSync(join(tree, '.git'), 'gitdir: elsewhere');
+  mkdirSync(join(tree, 'src'));
+  assert.equal(resolveProjectRoot(join(tree, 'src')), tree);
 });
 
 test('project root falls back to the working directory outside a git repository', () => {
-  const git = () => {
-    throw new Error('not a git repository');
-  };
-  assert.equal(resolveProjectRoot('/home/dev/scratch', git), '/home/dev/scratch');
+  const dir = temp();
+  assert.equal(resolveProjectRoot(dir), dir);
 });
