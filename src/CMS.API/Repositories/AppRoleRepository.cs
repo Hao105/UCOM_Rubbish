@@ -21,33 +21,26 @@ public class AppRoleRepository(IDbConnectionFactory db, IRowAuditWriter audit) :
         return await conn.QueryAsync<AppRole>($"{SelectSql} ORDER BY r.RoleId");
     }
 
+    // Each filter is switched off by a NULL parameter, so the SQL text is fixed.
+    private const string QuerySql = SelectSql + """
+         WHERE (@Keyword IS NULL OR r.RoleId LIKE @Keyword OR r.RoleName LIKE @Keyword OR r.Description LIKE @Keyword)
+           AND (@PermissionLevelFrom IS NULL OR r.PermissionLevel >= @PermissionLevelFrom)
+           AND (@PermissionLevelTo IS NULL OR r.PermissionLevel <= @PermissionLevelTo)
+         ORDER BY r.RoleId
+        """;
+
     public async Task<IEnumerable<AppRole>> QueryAsync(AppRoleQuery query)
     {
-        var where = new List<string>();
-        var p = new DynamicParameters();
-
-        if (!string.IsNullOrWhiteSpace(query.Keyword))
+        var keyword = string.IsNullOrWhiteSpace(query.Keyword) ? null : $"%{EscapeLike(query.Keyword.Trim())}%";
+        var p = new
         {
-            where.Add("(r.RoleId LIKE @Keyword OR r.RoleName LIKE @Keyword OR r.Description LIKE @Keyword)");
-            p.Add("Keyword", $"%{EscapeLike(query.Keyword.Trim())}%");
-        }
-        if (query.PermissionLevelFrom is not null)
-        {
-            where.Add("r.PermissionLevel >= @PermissionLevelFrom");
-            p.Add("PermissionLevelFrom", query.PermissionLevelFrom);
-        }
-        if (query.PermissionLevelTo is not null)
-        {
-            where.Add("r.PermissionLevel <= @PermissionLevelTo");
-            p.Add("PermissionLevelTo", query.PermissionLevelTo);
-        }
-
-        var sql = SelectSql
-            + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "")
-            + " ORDER BY r.RoleId";
+            Keyword = keyword,
+            query.PermissionLevelFrom,
+            query.PermissionLevelTo,
+        };
 
         using var conn = db.Create();
-        return await conn.QueryAsync<AppRole>(sql, p);
+        return await conn.QueryAsync<AppRole>(QuerySql, p);
     }
 
     public async Task<AppRole?> GetByIdAsync(int pkid)
