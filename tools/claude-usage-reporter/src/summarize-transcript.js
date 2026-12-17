@@ -1,4 +1,5 @@
 import { SYNTHETIC_MODEL, TRANSCRIPT_FIELDS as F } from './transcript-format.js';
+import { addTokens, billedTokens, noTokens } from './message-usage.js';
 import { projectName } from './project-name.js';
 
 const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -10,20 +11,8 @@ export function summarizeTranscripts(transcripts, { projectRoot }) {
 
   for (const { usageDate, model, usage } of usageMessages(transcripts)) {
     const key = `${usageDate}\u0000${model}`;
-    const row = totals.get(key) ?? {
-      usageDate,
-      project,
-      model,
-      inputTokens: 0,
-      cacheWriteTokens: 0,
-      cacheReadTokens: 0,
-      outputTokens: 0,
-    };
-    row.inputTokens += usage[F.inputTokens] ?? 0;
-    row.cacheWriteTokens += usage[F.cacheWriteTokens] ?? 0;
-    row.cacheReadTokens += usage[F.cacheReadTokens] ?? 0;
-    row.outputTokens += usage[F.outputTokens] ?? 0;
-    totals.set(key, row);
+    const row = totals.get(key) ?? { usageDate, project, model, ...noTokens() };
+    totals.set(key, { ...row, ...addTokens(row, billedTokens(usage)) });
   }
 
   return [...totals.values()].sort(

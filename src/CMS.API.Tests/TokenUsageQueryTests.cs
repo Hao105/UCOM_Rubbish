@@ -30,7 +30,7 @@ public class TokenUsageQueryTests : IDisposable
                     new ModelPrice
                     {
                         Model = Sonnet, EffectiveFrom = new DateOnly(2026, 1, 1),
-                        InputUsdPerMTok = 3m, CacheWriteUsdPerMTok = 3.75m, CacheReadUsdPerMTok = 0.30m, OutputUsdPerMTok = 15m,
+                        InputUsdPerMTok = 3m, CacheWrite5mUsdPerMTok = 3.75m, CacheWrite1hUsdPerMTok = 6m, CacheReadUsdPerMTok = 0.30m, OutputUsdPerMTok = 15m,
                     })));
                 s.Replace(ServiceDescriptor.Singleton<ITokenUsageRepository>(_usage));
                 s.Replace(ServiceDescriptor.Singleton<IRowAuditWriter>(_audit));
@@ -65,8 +65,8 @@ public class TokenUsageQueryTests : IDisposable
     [Fact]
     public async Task NoFilters_ReturnsEveryDailyRow_WithAllFields()
     {
-        // alice 2026-06-01 cms: tokensIn = 1e6 + 2e5 + 5e6 = 6,200,000; cost = 6.75 USD (see TokenUsageSubmitTests for the rates).
-        await SubmitAs("alice", AlicePassword, "s1", Row("2026-06-01", "cms", input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000));
+        // alice 2026-06-01 cms: tokensIn = 1e6 + 2e5 + 5e6 = 6,200,000; cost = 1e6*3 + 1.5e5*3.75 + 5e4*6 + 5e6*0.30 + 1e5*15 = 6.8625 USD.
+        await SubmitAs("alice", AlicePassword, "s1", Row("2026-06-01", "cms", input: 1_000_000, cacheWrite5m: 150_000, cacheWrite1h: 50_000, cacheRead: 5_000_000, output: 100_000));
         await SubmitAs("alice", AlicePassword, "s2", Row("2026-06-02", "portal", input: 1_000_000));
         await SubmitAs("carol", "Carol#Test1", "s3", Row("2026-06-03", "cms", input: 1_000_000));
 
@@ -79,10 +79,11 @@ public class TokenUsageQueryTests : IDisposable
         Assert.Equal("cms", first.Project);
         Assert.Equal(Sonnet, first.Model);
         Assert.Equal(6_200_000, first.TokensIn);
-        Assert.Equal(200_000, first.CacheWriteTokens);
+        Assert.Equal(150_000, first.CacheWrite5mTokens);
+        Assert.Equal(50_000, first.CacheWrite1hTokens);
         Assert.Equal(5_000_000, first.CacheReadTokens);
         Assert.Equal(100_000, first.TokensOut);
-        Assert.Equal(6.75m, first.CostUsd);
+        Assert.Equal(6.8625m, first.CostUsd);
     }
 
     [Fact]
@@ -149,6 +150,6 @@ public class TokenUsageQueryTests : IDisposable
         return (await res.Content.ReadFromJsonAsync<List<TokenUsageDailyRow>>())!;
     }
 
-    private static object Row(string date, string project, string model = Sonnet, long input = 0, long cacheWrite = 0, long cacheRead = 0, long output = 0) =>
-        new { usageDate = date, project, model, inputTokens = input, cacheWriteTokens = cacheWrite, cacheReadTokens = cacheRead, outputTokens = output };
+    private static object Row(string date, string project, string model = Sonnet, long input = 0, long cacheWrite5m = 0, long cacheWrite1h = 0, long cacheRead = 0, long output = 0) =>
+        new { usageDate = date, project, model, inputTokens = input, cacheWrite5mTokens = cacheWrite5m, cacheWrite1hTokens = cacheWrite1h, cacheReadTokens = cacheRead, outputTokens = output };
 }

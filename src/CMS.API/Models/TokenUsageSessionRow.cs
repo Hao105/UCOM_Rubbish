@@ -9,7 +9,8 @@ public class TokenUsageSessionRow : IRowAuditKey
     public string Project { get; set; } = "";
     public string Model { get; set; } = "";
     public long InputTokens { get; set; }
-    public long CacheWriteTokens { get; set; }
+    public long CacheWrite5mTokens { get; set; }
+    public long CacheWrite1hTokens { get; set; }
     public long CacheReadTokens { get; set; }
     public long OutputTokens { get; set; }
     public decimal CostUsd { get; set; }

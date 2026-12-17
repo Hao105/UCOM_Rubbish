@@ -12,7 +12,7 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
 
     private const string SelectSessionSql = """
         SELECT SessionId, UserId, UsageDate, Project, Model,
-               InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, CostUsd
+               InputTokens, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, OutputTokens, CostUsd
         FROM TokenUsageSession
         WHERE UserId = @UserId AND SessionId = @SessionId
         """;
@@ -26,14 +26,15 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
 
     private const string InsertSessionSql = """
         INSERT INTO TokenUsageSession (SessionId, UserId, UsageDate, Project, Model,
-            InputTokens, CacheWriteTokens, CacheReadTokens, OutputTokens, CostUsd)
+            InputTokens, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, OutputTokens, CostUsd)
         VALUES (@SessionId, @UserId, @UsageDate, @Project, @Model,
-            @InputTokens, @CacheWriteTokens, @CacheReadTokens, @OutputTokens, @CostUsd)
+            @InputTokens, @CacheWrite5mTokens, @CacheWrite1hTokens, @CacheReadTokens, @OutputTokens, @CostUsd)
         """;
 
     private const string SumSql = """
-        SELECT COALESCE(SUM(InputTokens + CacheWriteTokens + CacheReadTokens), 0) AS TokensIn,
-               COALESCE(SUM(CacheWriteTokens), 0) AS CacheWriteTokens,
+        SELECT COALESCE(SUM(InputTokens + CacheWrite5mTokens + CacheWrite1hTokens + CacheReadTokens), 0) AS TokensIn,
+               COALESCE(SUM(CacheWrite5mTokens), 0) AS CacheWrite5mTokens,
+               COALESCE(SUM(CacheWrite1hTokens), 0) AS CacheWrite1hTokens,
                COALESCE(SUM(CacheReadTokens), 0) AS CacheReadTokens,
                COALESCE(SUM(OutputTokens), 0) AS TokensOut,
                COALESCE(SUM(CostUsd), 0) AS CostUsd,
@@ -43,25 +44,25 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
         """;
 
     private const string SelectDailySql = """
-        SELECT UserId, UsageDate, Project, Model, TokensIn, CacheWriteTokens, CacheReadTokens, TokensOut, CostUsd
+        SELECT UserId, UsageDate, Project, Model, TokensIn, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, TokensOut, CostUsd
         FROM TokenUsage
         WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
 
     private const string InsertDailySql = """
-        INSERT INTO TokenUsage (UserId, UsageDate, Project, Model, TokensIn, CacheWriteTokens, CacheReadTokens, TokensOut, CostUsd)
-        VALUES (@UserId, @UsageDate, @Project, @Model, @TokensIn, @CacheWriteTokens, @CacheReadTokens, @TokensOut, @CostUsd)
+        INSERT INTO TokenUsage (UserId, UsageDate, Project, Model, TokensIn, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, TokensOut, CostUsd)
+        VALUES (@UserId, @UsageDate, @Project, @Model, @TokensIn, @CacheWrite5mTokens, @CacheWrite1hTokens, @CacheReadTokens, @TokensOut, @CostUsd)
         """;
 
     private const string UpdateDailySql = """
         UPDATE TokenUsage
-        SET TokensIn = @TokensIn, CacheWriteTokens = @CacheWriteTokens, CacheReadTokens = @CacheReadTokens,
-            TokensOut = @TokensOut, CostUsd = @CostUsd
+        SET TokensIn = @TokensIn, CacheWrite5mTokens = @CacheWrite5mTokens, CacheWrite1hTokens = @CacheWrite1hTokens,
+            CacheReadTokens = @CacheReadTokens, TokensOut = @TokensOut, CostUsd = @CostUsd
         WHERE UserId = @UserId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
         """;
 
     private const string QueryDailySql = """
-        SELECT UserId, UsageDate, Project, Model, TokensIn, CacheWriteTokens, CacheReadTokens, TokensOut, CostUsd
+        SELECT UserId, UsageDate, Project, Model, TokensIn, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, TokensOut, CostUsd
         FROM TokenUsage
         """;
 
@@ -73,7 +74,8 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
     private sealed class DailySum
     {
         public long TokensIn { get; set; }
-        public long CacheWriteTokens { get; set; }
+        public long CacheWrite5mTokens { get; set; }
+        public long CacheWrite1hTokens { get; set; }
         public long CacheReadTokens { get; set; }
         public long TokensOut { get; set; }
         public decimal CostUsd { get; set; }
@@ -140,8 +142,8 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
             var rollup = new TokenUsageDailyRow
             {
                 UserId = u, UsageDate = usageDate, Project = project, Model = model,
-                TokensIn = sum.TokensIn, CacheWriteTokens = sum.CacheWriteTokens, CacheReadTokens = sum.CacheReadTokens,
-                TokensOut = sum.TokensOut, CostUsd = sum.CostUsd,
+                TokensIn = sum.TokensIn, CacheWrite5mTokens = sum.CacheWrite5mTokens, CacheWrite1hTokens = sum.CacheWrite1hTokens,
+                CacheReadTokens = sum.CacheReadTokens, TokensOut = sum.TokensOut, CostUsd = sum.CostUsd,
             };
 
             if (before is null)

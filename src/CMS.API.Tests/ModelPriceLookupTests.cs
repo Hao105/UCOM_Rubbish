@@ -66,7 +66,8 @@ public class ModelPriceLookupTests
         Model = model,
         EffectiveFrom = effectiveFrom,
         InputUsdPerMTok = input,
-        CacheWriteUsdPerMTok = 0m,
+        CacheWrite5mUsdPerMTok = 0m,
+        CacheWrite1hUsdPerMTok = 0m,
         CacheReadUsdPerMTok = 0m,
         OutputUsdPerMTok = 0m,
     };

@@ -17,8 +17,11 @@ public class TokenUsageRowRequest
     [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "InputTokens must not be negative")]
     public long InputTokens { get; set; }
 
-    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheWriteTokens must not be negative")]
-    public long CacheWriteTokens { get; set; }
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheWrite5mTokens must not be negative")]
+    public long CacheWrite5mTokens { get; set; }
+
+    [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheWrite1hTokens must not be negative")]
+    public long CacheWrite1hTokens { get; set; }
 
     [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "CacheReadTokens must not be negative")]
     public long CacheReadTokens { get; set; }

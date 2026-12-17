@@ -32,12 +32,13 @@ public static class TokenUsageRules
     public static DateOnly TaipeiDate(DateTimeOffset utcNow) =>
         DateOnly.FromDateTime(utcNow.ToOffset(TimeSpan.FromHours(8)).DateTime);
 
-    /// <summary>Sum over the four token types of count x USD-per-million / 1,000,000, rounded to the stored scale (6).</summary>
+    /// <summary>Sum over the five token types of count x USD-per-million / 1,000,000, rounded to the stored scale (6).</summary>
     public static decimal CostUsd(TokenUsageRowRequest row, ModelPrice price)
     {
         var total =
             row.InputTokens * price.InputUsdPerMTok
-            + row.CacheWriteTokens * price.CacheWriteUsdPerMTok
+            + row.CacheWrite5mTokens * price.CacheWrite5mUsdPerMTok
+            + row.CacheWrite1hTokens * price.CacheWrite1hUsdPerMTok
             + row.CacheReadTokens * price.CacheReadUsdPerMTok
             + row.OutputTokens * price.OutputUsdPerMTok;
         return Math.Round(total / 1_000_000m, 6, MidpointRounding.AwayFromZero);

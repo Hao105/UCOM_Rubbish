@@ -23,7 +23,7 @@ public class TokenUsageSubmitTests : IDisposable
     {
         _usage = new FakeTokenUsageRepository(_audit);
         _factory = FactoryWith(new FakeModelPriceRepository(
-            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 3.75m, cacheRead: 0.30m, output: 15m)));
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 3.75m, cacheRead: 0.30m, output: 15m, cacheWrite1h: 6m)));
         _anonymous = _factory.CreateClient();
     }
 
@@ -39,7 +39,7 @@ public class TokenUsageSubmitTests : IDisposable
         using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
 
         var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
-            Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000)));
+            Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite5m: 200_000, cacheRead: 5_000_000, output: 100_000)));
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var body = await res.Content.ReadFromJsonAsync<TokenUsageSubmitResponse>();
@@ -51,6 +51,22 @@ public class TokenUsageSubmitTests : IDisposable
         Assert.Equal("session-1", stored.SessionId);
         Assert.Equal("alice", stored.UserId);
         Assert.Equal(6.75m, stored.CostUsd);
+    }
+
+    [Fact]
+    public async Task FiveMinuteAndOneHourCacheWrites_ArePricedAndStoredSeparately_AndBothCountAsTokensIn()
+    {
+        using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Sonnet, input: 100_000, cacheWrite5m: 200_000, cacheWrite1h: 500_000)));
+
+        // 1e5*3 + 2e5*3.75 + 5e5*6 = 4,050,000 -> 4.05 USD
+        Assert.Equal(4.05m, (await res.Content.ReadFromJsonAsync<TokenUsageSubmitResponse>())!.TotalCostUsd);
+        var stored = Assert.Single(_usage.Sessions);
+        Assert.Equal((200_000L, 500_000L), (stored.CacheWrite5mTokens, stored.CacheWrite1hTokens));
+        var daily = Assert.Single(_usage.Daily);
+        Assert.Equal((200_000L, 500_000L, 800_000L), (daily.CacheWrite5mTokens, daily.CacheWrite1hTokens, daily.TokensIn));
     }
 
     [Fact]
@@ -91,8 +107,8 @@ public class TokenUsageSubmitTests : IDisposable
     public async Task EachUsageDate_IsPricedWithThePriceEffectiveThen()
     {
         using var factory = FactoryWith(new FakeModelPriceRepository(
-            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
-            Price(Sonnet, new DateOnly(2026, 6, 1), input: 4m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m),
+            Price(Sonnet, new DateOnly(2026, 6, 1), input: 4m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m)));
         using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
 
         await client.PostAsJsonAsync("/api/token-usage", Batch("session-a", Row("2026-05-31", Sonnet, input: 1_000_000)));
@@ -107,14 +123,14 @@ public class TokenUsageSubmitTests : IDisposable
     {
         using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
 
-        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite: 200_000, cacheRead: 5_000_000, output: 100_000)));
+        await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000, cacheWrite5m: 200_000, cacheRead: 5_000_000, output: 100_000)));
         await client.PostAsJsonAsync("/api/token-usage", Batch("session-2", Row("2026-06-01", Sonnet, input: 2_000_000, output: 100_000)));
 
         // Session 1: 6.75 USD (see above). Session 2: 2e6*3 + 1e5*15 = 7,500,000 -> 7.50 USD.
         // Daily tokens in = (1e6 + 2e5 + 5e6) + 2e6 = 8,200,000.
         var daily = Assert.Single(_usage.Daily);
         Assert.Equal(8_200_000, daily.TokensIn);
-        Assert.Equal(200_000, daily.CacheWriteTokens);
+        Assert.Equal(200_000, daily.CacheWrite5mTokens);
         Assert.Equal(5_000_000, daily.CacheReadTokens);
         Assert.Equal(200_000, daily.TokensOut);
         Assert.Equal(14.25m, daily.CostUsd);
@@ -231,7 +247,7 @@ public class TokenUsageSubmitTests : IDisposable
     {
         // 2026-06-15 17:30 UTC is 2026-06-16 01:30 in Taipei. Taipei tomorrow is 2026-06-17, which a UTC-based window would reject.
         using var factory = FactoryWith(new FakeModelPriceRepository(
-            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m)),
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m)),
             new DateTimeOffset(2026, 6, 15, 17, 30, 0, TimeSpan.Zero));
         using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
 
@@ -275,8 +291,8 @@ public class TokenUsageSubmitTests : IDisposable
     public async Task ResubmittingWithAModelRemoved_RemovesThatModelsDailyRow()
     {
         using var factory = FactoryWith(new FakeModelPriceRepository(
-            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
-            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m),
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m)));
         using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
         await client.PostAsJsonAsync("/api/token-usage", Batch("session-1", Row("2026-06-01", Sonnet, input: 1_000_000)));
 
@@ -306,8 +322,8 @@ public class TokenUsageSubmitTests : IDisposable
     public async Task OneBatchWithSeveralModels_PricesAndRollsUpEachModelSeparately()
     {
         using var factory = FactoryWith(new FakeModelPriceRepository(
-            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m),
-            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+            Price(Sonnet, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m),
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 1m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m)));
         using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
 
         var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
@@ -397,7 +413,7 @@ public class TokenUsageSubmitTests : IDisposable
     {
         var model = new string('m', 100);
         using var factory = FactoryWith(new FakeModelPriceRepository(
-            Price(model, new DateOnly(2026, 1, 1), input: 3m, cacheWrite: 0m, cacheRead: 0m, output: 0m)));
+            Price(model, new DateOnly(2026, 1, 1), input: 3m, cacheWrite5m: 0m, cacheRead: 0m, output: 0m)));
         using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
 
         var res = await client.PostAsJsonAsync("/api/token-usage",
@@ -451,12 +467,12 @@ public class TokenUsageSubmitTests : IDisposable
 
     private static object Batch(string sessionId, params object[] rows) => new { sessionId, rows };
 
-    private static object Row(string date, string model, long input = 0, long cacheWrite = 0, long cacheRead = 0, long output = 0, string project = "cms") =>
-        new { usageDate = date, project, model, inputTokens = input, cacheWriteTokens = cacheWrite, cacheReadTokens = cacheRead, outputTokens = output };
+    private static object Row(string date, string model, long input = 0, long cacheWrite5m = 0, long cacheWrite1h = 0, long cacheRead = 0, long output = 0, string project = "cms") =>
+        new { usageDate = date, project, model, inputTokens = input, cacheWrite5mTokens = cacheWrite5m, cacheWrite1hTokens = cacheWrite1h, cacheReadTokens = cacheRead, outputTokens = output };
 
-    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite, decimal cacheRead, decimal output) => new()
+    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite5m, decimal cacheRead, decimal output, decimal cacheWrite1h = 0m) => new()
     {
         Model = model, EffectiveFrom = effectiveFrom,
-        InputUsdPerMTok = input, CacheWriteUsdPerMTok = cacheWrite, CacheReadUsdPerMTok = cacheRead, OutputUsdPerMTok = output,
+        InputUsdPerMTok = input, CacheWrite5mUsdPerMTok = cacheWrite5m, CacheWrite1hUsdPerMTok = cacheWrite1h, CacheReadUsdPerMTok = cacheRead, OutputUsdPerMTok = output,
     };
 }

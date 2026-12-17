@@ -54,8 +54,9 @@ public class FakeTokenUsageRepository(IRowAuditWriter audit) : ITokenUsageReposi
             var after = new TokenUsageDailyRow
             {
                 UserId = u, UsageDate = date, Project = project, Model = model,
-                TokensIn = group.Sum(s => s.InputTokens + s.CacheWriteTokens + s.CacheReadTokens),
-                CacheWriteTokens = group.Sum(s => s.CacheWriteTokens),
+                TokensIn = group.Sum(s => s.InputTokens + s.CacheWrite5mTokens + s.CacheWrite1hTokens + s.CacheReadTokens),
+                CacheWrite5mTokens = group.Sum(s => s.CacheWrite5mTokens),
+                CacheWrite1hTokens = group.Sum(s => s.CacheWrite1hTokens),
                 CacheReadTokens = group.Sum(s => s.CacheReadTokens),
                 TokensOut = group.Sum(s => s.OutputTokens),
                 CostUsd = group.Sum(s => s.CostUsd),
