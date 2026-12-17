@@ -35,8 +35,8 @@
 
     <div class="field">
       <label for="route">路由</label>
-      <input pInputText id="route" formControlName="route" placeholder="/example" [readonly]="!hasParent" />
-      @if (hasParent && isInvalid('route')) {
+      <input pInputText id="route" formControlName="route" placeholder="/example" />
+      @if (isInvalid('route')) {
         <small class="error">路由必須以 / 開頭（最多 200 字）</small>
       }
     </div>
