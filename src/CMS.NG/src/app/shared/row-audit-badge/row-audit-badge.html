@@ -15,10 +15,10 @@
   <p-table [value]="history()">
     <ng-template #header>
       <tr>
-        <th>時間</th>
-        <th>使用者</th>
-        <th>動作</th>
-        <th>描述</th>
+        <th scope="col">時間</th>
+        <th scope="col">使用者</th>
+        <th scope="col">動作</th>
+        <th scope="col">描述</th>
       </tr>
     </ng-template>
     <ng-template #body let-row>

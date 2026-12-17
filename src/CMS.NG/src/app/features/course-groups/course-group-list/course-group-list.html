@@ -12,9 +12,9 @@
   <p-table [value]="items()" [loading]="loading()" dataKey="pkid" styleClass="p-datatable-gridlines">
     <ng-template #header>
       <tr>
-        <th style="width: 90px">主代碼</th>
-        <th>描述</th>
-        <th class="center" style="width: 150px">操作</th>
+        <th scope="col" style="width: 90px">主代碼</th>
+        <th scope="col">描述</th>
+        <th scope="col" class="center" style="width: 150px">操作</th>
       </tr>
     </ng-template>
     <ng-template #body let-item>
