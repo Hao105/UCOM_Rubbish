@@ -4,7 +4,8 @@
   <form class="filters" (ngSubmit)="search()">
     <div class="field">
       <label for="tu-user">使用者</label>
-      <input pInputText id="tu-user" name="userId" [(ngModel)]="form.userId" />
+      <p-select inputId="tu-user" name="userId" [(ngModel)]="form.userId" [options]="users()" optionLabel="userName" optionValue="userId"
+                placeholder="全部使用者" [showClear]="true" [filter]="true" filterBy="userName,userId" appendTo="body" />
     </div>
 
     <div class="field">

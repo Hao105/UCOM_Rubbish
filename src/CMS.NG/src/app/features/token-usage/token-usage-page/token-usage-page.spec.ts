@@ -4,14 +4,21 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FILTERS_KEY, TokenUsagePage } from './token-usage-page';
 import { TokenUsageService } from '../../../core/services/token-usage.service';
 import { TokenUsageDailyRow } from '../../../core/models/token-usage.model';
+import { UserLookup } from '../../../core/models/app-role.model';
+import { LookupService } from '../../../core/services/lookup.service';
 
 // Taipei (UTC+8) 2026-12-17 01:30. The Taipei "today" must be 2026-12-17 regardless of the browser zone.
 const TAIPEI_NOW = new Date('2026-12-16T17:30:00Z');
+const USERS: UserLookup[] = [
+  { userId: 'alice', userName: 'Alice Chen' },
+  { userId: 'bob', userName: 'Bob Lin' },
+];
 
 describe('TokenUsagePage filter form', () => {
   let fixture: ComponentFixture<TokenUsagePage>;
   let component: TokenUsagePage;
   let service: jasmine.SpyObj<TokenUsageService>;
+  let lookup: jasmine.SpyObj<LookupService>;
 
   function create(): void {
     fixture = TestBed.createComponent(TokenUsagePage);
@@ -24,10 +31,16 @@ describe('TokenUsagePage filter form', () => {
     jasmine.clock().install();
     jasmine.clock().mockDate(TAIPEI_NOW);
     service = jasmine.createSpyObj<TokenUsageService>('TokenUsageService', ['query']);
+    lookup = jasmine.createSpyObj<LookupService>('LookupService', ['appUsers']);
+    lookup.appUsers.and.returnValue(of(USERS));
     service.query.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [TokenUsagePage],
-      providers: [provideNoopAnimations(), { provide: TokenUsageService, useValue: service }],
+      providers: [
+        provideNoopAnimations(),
+        { provide: TokenUsageService, useValue: service },
+        { provide: LookupService, useValue: lookup },
+      ],
     }).compileComponents();
   });
 
@@ -147,6 +160,33 @@ describe('TokenUsagePage filter form', () => {
     expect(component.form.from).toEqual(new Date(2026, 11, 11));
     expect(sessionStorage.getItem(FILTERS_KEY)).toBeNull();
   });
+
+  it('loads the user dropdown options from the existing user lookup', () => {
+    create();
+    expect(lookup.appUsers).toHaveBeenCalled();
+    expect(component.users()).toEqual(USERS);
+  });
+
+  it('shows the selected user name and sends the user code as userId', async () => {
+    create();
+    component.form.userId = 'bob';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.p-select-label')?.textContent).toContain('Bob Lin');
+
+    component.search();
+    expect(service.query.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ userId: 'bob' }));
+  });
+
+  it('sends null, not false or an empty string, when the user selection is cleared', () => {
+    create();
+    component.form.userId = 'alice';
+    component.search();
+    component.form.userId = null;
+    component.search();
+    expect(service.query.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ userId: null }));
+  });
 });
 
 describe('TokenUsagePage daily table', () => {
@@ -162,6 +202,7 @@ describe('TokenUsagePage daily table', () => {
   let fixture: ComponentFixture<TokenUsagePage>;
   let component: TokenUsagePage;
   let service: jasmine.SpyObj<TokenUsageService>;
+  let lookup: jasmine.SpyObj<LookupService>;
 
   function cellsOf(row: number): string[] {
     const tr = fixture.nativeElement.querySelectorAll('tbody tr')[row] as HTMLElement;
@@ -183,10 +224,16 @@ describe('TokenUsagePage daily table', () => {
     jasmine.clock().install();
     jasmine.clock().mockDate(TAIPEI_NOW);
     service = jasmine.createSpyObj<TokenUsageService>('TokenUsageService', ['query']);
+    lookup = jasmine.createSpyObj<LookupService>('LookupService', ['appUsers']);
+    lookup.appUsers.and.returnValue(of(USERS));
     service.query.and.returnValue(of([ROW_ALICE, ROW_BOB]));
     await TestBed.configureTestingModule({
       imports: [TokenUsagePage],
-      providers: [provideNoopAnimations(), { provide: TokenUsageService, useValue: service }],
+      providers: [
+        provideNoopAnimations(),
+        { provide: TokenUsageService, useValue: service },
+        { provide: LookupService, useValue: lookup },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(TokenUsagePage);
     component = fixture.componentInstance;

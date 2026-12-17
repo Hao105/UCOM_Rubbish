@@ -4,9 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TokenUsageService } from '../../../core/services/token-usage.service';
+import { LookupService } from '../../../core/services/lookup.service';
 import { TokenUsageDailyRow, TokenUsageQuery } from '../../../core/models/token-usage.model';
+import { UserLookup } from '../../../core/models/app-role.model';
 import { addDays, parseIso, taipeiToday, toIso } from '../../../core/utils/date.util';
 
 export const FILTERS_KEY = 'token-usage-filters';
@@ -22,9 +25,9 @@ export interface DailyTotals {
   costUsd: number;
 }
 
-/** Form state. Dates are local Dates; blank text inputs are ''. */
+/** Form state. Dates are local Dates; blank text inputs are ''. userId is null when the dropdown is cleared. */
 export interface TokenUsageFilterForm {
-  userId: string;
+  userId: string | null;
   from: Date | null;
   to: Date | null;
   project: string;
@@ -33,15 +36,23 @@ export interface TokenUsageFilterForm {
 
 @Component({
   selector: 'app-token-usage-page',
-  imports: [DecimalPipe, FormsModule, ButtonModule, DatePickerModule, InputTextModule, TableModule],
+  imports: [DecimalPipe, FormsModule, ButtonModule, DatePickerModule, InputTextModule, SelectModule, TableModule],
   templateUrl: './token-usage-page.html',
   styleUrl: './token-usage-page.scss',
 })
 export class TokenUsagePage implements OnInit {
   private readonly service = inject(TokenUsageService);
+  private readonly lookups = inject(LookupService);
 
-  /** Opens with the default (or restored) range already loaded. */
+  /** Options for the user dropdown (userId = value, userName = label). */
+  readonly users = signal<UserLookup[]>([]);
+
+  /** Loads the user options, then opens with the default (or restored) range already loaded. */
   ngOnInit(): void {
+    this.lookups.appUsers().subscribe({
+      next: (users) => this.users.set(users),
+      error: () => this.users.set([]),
+    });
     this.search();
   }
 
@@ -147,8 +158,8 @@ function toQuery(form: TokenUsageFilterForm): TokenUsageQuery {
   };
 }
 
-function blankToNull(value: string): string | null {
-  const trimmed = value.trim();
+function blankToNull(value: string | null): string | null {
+  const trimmed = value?.trim() ?? '';
   return trimmed ? trimmed : null;
 }
 
