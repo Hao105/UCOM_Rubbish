@@ -14,11 +14,13 @@ public class RowAuditCompositeKeyTests
     }
 
     [Fact]
-    public void PrimaryKeyValue_ForASessionRow_IncludesTheUser()
+    public void PrimaryKeyValue_ForASessionRow_IncludesTheUser_AndEndsWithTheLongPromptBit()
     {
         var row = new TokenUsageSessionRow { UserId = "alice", SessionId = "s1", UsageDate = new DateOnly(2026, 6, 1), Project = "cms", Model = "claude-sonnet-4" };
 
-        Assert.Equal("alice|s1|2026-06-01|cms|claude-sonnet-4", RowAuditRules.PrimaryKeyValue(row));
+        Assert.Equal("alice|s1|2026-06-01|cms|claude-sonnet-4|0", RowAuditRules.PrimaryKeyValue(row));
+        row.LongPrompt = true;
+        Assert.Equal("alice|s1|2026-06-01|cms|claude-sonnet-4|1", RowAuditRules.PrimaryKeyValue(row));
     }
 
     [Fact]

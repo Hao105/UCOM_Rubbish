@@ -1,5 +1,5 @@
 import { SYNTHETIC_MODEL, TRANSCRIPT_FIELDS as F } from './transcript-format.js';
-import { addTokens, billedTokens, noTokens } from './message-usage.js';
+import { addTokens, billedTokens, isLongPrompt, noTokens } from './message-usage.js';
 import { projectName } from './project-name.js';
 
 const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -10,13 +10,15 @@ export function summarizeTranscripts(transcripts, { projectRoot }) {
   const totals = new Map();
 
   for (const { usageDate, model, usage } of usageMessages(transcripts)) {
-    const key = `${usageDate}\u0000${model}`;
-    const row = totals.get(key) ?? { usageDate, project, model, ...noTokens() };
-    totals.set(key, { ...row, ...addTokens(row, billedTokens(usage)) });
+    const tokens = billedTokens(usage);
+    const longPrompt = isLongPrompt(tokens);
+    const key = `${usageDate}\u0000${model}\u0000${longPrompt}`;
+    const row = totals.get(key) ?? { usageDate, project, model, longPrompt, ...noTokens() };
+    totals.set(key, { ...row, ...addTokens(row, tokens) });
   }
 
   return [...totals.values()].sort(
-    (a, b) => a.usageDate.localeCompare(b.usageDate) || a.model.localeCompare(b.model),
+    (a, b) => a.usageDate.localeCompare(b.usageDate) || a.model.localeCompare(b.model) || a.longPrompt - b.longPrompt,
   );
 }
 

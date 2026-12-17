@@ -32,7 +32,7 @@ public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository re
         {
             var usageDate = row.UsageDate!.Value;
             var model = row.Model.Trim();
-            var lookup = await prices.FindAsync(model, usageDate);
+            var lookup = await prices.FindAsync(model, usageDate, row.LongPrompt);
             if (lookup is not ModelPriceFound found)
                 return new TokenUsagePriceNotFound(model, usageDate);
 
@@ -43,6 +43,7 @@ public class TokenUsageService(ModelPriceLookup prices, ITokenUsageRepository re
                 UsageDate = usageDate,
                 Project = row.Project.Trim(),
                 Model = model,
+                LongPrompt = row.LongPrompt,
                 InputTokens = row.InputTokens,
                 CacheWrite5mTokens = row.CacheWrite5mTokens,
                 CacheWrite1hTokens = row.CacheWrite1hTokens,

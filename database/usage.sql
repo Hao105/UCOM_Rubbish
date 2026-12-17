@@ -8,6 +8,7 @@ GO
 CREATE TABLE [dbo].[ModelPrice](
 	[Model] [nvarchar](100) NOT NULL,
 	[EffectiveFrom] [date] NOT NULL,
+	[LongPrompt] [bit] NOT NULL,
 	[InputUsdPerMTok] [decimal](12, 6) NOT NULL,
 	[CacheWrite5mUsdPerMTok] [decimal](12, 6) NOT NULL,
 	[CacheWrite1hUsdPerMTok] [decimal](12, 6) NOT NULL,
@@ -16,12 +17,13 @@ CREATE TABLE [dbo].[ModelPrice](
  CONSTRAINT [PK_ModelPrice] PRIMARY KEY CLUSTERED
 (
 	[Model] ASC,
-	[EffectiveFrom] ASC
+	[EffectiveFrom] ASC,
+	[LongPrompt] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
 
--- The primary keys of the two usage tables are NONCLUSTERED on purpose: they are up to 1203 and 1003 bytes, over the
+-- The primary keys of the two usage tables are NONCLUSTERED on purpose: they are up to 1204 and 1003 bytes, over the
 -- 900-byte limit of a clustered key but within the 1700 bytes allowed for a nonclustered one.
 
 /****** Object:  Table [dbo].[TokenUsageSession]    Script Date: 12/17/2026 ******/
@@ -35,6 +37,7 @@ CREATE TABLE [dbo].[TokenUsageSession](
 	[UsageDate] [date] NOT NULL,
 	[Project] [nvarchar](200) NOT NULL,
 	[Model] [nvarchar](100) NOT NULL,
+	[LongPrompt] [bit] NOT NULL,
 	[InputTokens] [bigint] NOT NULL,
 	[CacheWrite5mTokens] [bigint] NOT NULL,
 	[CacheWrite1hTokens] [bigint] NOT NULL,
@@ -47,7 +50,8 @@ CREATE TABLE [dbo].[TokenUsageSession](
 	[SessionId] ASC,
 	[UsageDate] ASC,
 	[Project] ASC,
-	[Model] ASC
+	[Model] ASC,
+	[LongPrompt] ASC
 )
 ) ON [PRIMARY]
 GO

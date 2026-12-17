@@ -26,7 +26,7 @@ function fakeApi(respond) {
 const batch = {
   sessionId: 'abc-123',
   rows: [
-    { usageDate: '2026-12-17', project: 'my-app', model: 'claude-haiku-5-5', inputTokens: 10, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 4, outputTokens: 2 },
+    { usageDate: '2026-12-17', project: 'my-app', model: 'claude-haiku-5-5', longPrompt: false, inputTokens: 10, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 4, outputTokens: 2 },
   ],
 };
 

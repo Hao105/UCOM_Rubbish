@@ -1,5 +1,9 @@
 import { USAGE_FIELDS as F } from './transcript-format.js';
 
+// A prompt of more tokens than this is a long prompt, which some models charge more for (Claude Haiku 5.5:
+// https://platform.claude.com/docs/en/about-claude/pricing#long-context-pricing). The server knows which models do.
+const LONG_PROMPT_THRESHOLD_TOKENS = 100_000;
+
 // The billed token counts of one message, from its transcript usage object.
 //
 // Claude Code 2.1.347 wrote some messages with all four counters reset to zero, while `iterations` (one entry per
@@ -15,6 +19,10 @@ export function billedTokens(usage) {
     .map(readCounts)
     .reduce(addTokens, noTokens());
 }
+
+// `tokens` must be those of one message: each request is priced on its own.
+export const isLongPrompt = (tokens) =>
+  tokens.inputTokens + tokens.cacheWrite5mTokens + tokens.cacheWrite1hTokens + tokens.cacheReadTokens > LONG_PROMPT_THRESHOLD_TOKENS;
 
 export const noTokens = () => ({
   inputTokens: 0,

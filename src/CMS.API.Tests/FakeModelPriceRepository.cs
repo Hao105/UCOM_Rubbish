@@ -10,5 +10,5 @@ public class FakeModelPriceRepository(params ModelPrice[] prices) : IModelPriceR
 
     public Task<IReadOnlyList<ModelPrice>> GetHistoryAsync(string model) =>
         Task.FromResult<IReadOnlyList<ModelPrice>>(
-            _prices.Where(p => p.Model == model).OrderByDescending(p => p.EffectiveFrom).ToList());
+            _prices.Where(p => p.Model == model).OrderByDescending(p => p.EffectiveFrom).ThenBy(p => p.LongPrompt).ToList());
 }

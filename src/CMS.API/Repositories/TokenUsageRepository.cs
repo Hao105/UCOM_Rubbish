@@ -11,23 +11,27 @@ public class TokenUsageRepository(IDbConnectionFactory db, IRowAuditWriter audit
     private const int LockTimeoutMs = 15_000; // below the 30 s command timeout, so the return code is what reports it
 
     private const string SelectSessionSql = """
-        SELECT SessionId, UserId, UsageDate, Project, Model,
+        SELECT SessionId, UserId, UsageDate, Project, Model, LongPrompt,
                InputTokens, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, OutputTokens, CostUsd
         FROM TokenUsageSession
         WHERE UserId = @UserId AND SessionId = @SessionId
         """;
 
-    private const string SelectSessionRowSql = $"{SelectSessionSql} AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model";
+    private const string SelectSessionRowSql = $"""
+        {SelectSessionSql}
+          AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model AND LongPrompt = @LongPrompt
+        """;
 
     private const string DeleteSessionSql = """
         DELETE FROM TokenUsageSession
-        WHERE UserId = @UserId AND SessionId = @SessionId AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model
+        WHERE UserId = @UserId AND SessionId = @SessionId
+          AND UsageDate = @UsageDate AND Project = @Project AND Model = @Model AND LongPrompt = @LongPrompt
         """;
 
     private const string InsertSessionSql = """
-        INSERT INTO TokenUsageSession (SessionId, UserId, UsageDate, Project, Model,
+        INSERT INTO TokenUsageSession (SessionId, UserId, UsageDate, Project, Model, LongPrompt,
             InputTokens, CacheWrite5mTokens, CacheWrite1hTokens, CacheReadTokens, OutputTokens, CostUsd)
-        VALUES (@SessionId, @UserId, @UsageDate, @Project, @Model,
+        VALUES (@SessionId, @UserId, @UsageDate, @Project, @Model, @LongPrompt,
             @InputTokens, @CacheWrite5mTokens, @CacheWrite1hTokens, @CacheReadTokens, @OutputTokens, @CostUsd)
         """;
 

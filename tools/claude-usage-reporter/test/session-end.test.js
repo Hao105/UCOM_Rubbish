@@ -34,7 +34,7 @@ test('the batch is in the queue, tagged with the logged-in user, before the send
   assert.equal(entry.userId, 'alice');
   assert.deepEqual(entry.batch, {
     sessionId: 'sess-1',
-    rows: [{ usageDate: '2026-12-18', project: 'my-app', model: 'model-a', inputTokens: 10, cacheWrite5mTokens: 3, cacheWrite1hTokens: 0, cacheReadTokens: 4, outputTokens: 2 }],
+    rows: [{ usageDate: '2026-12-18', project: 'my-app', model: 'model-a', longPrompt: false, inputTokens: 10, cacheWrite5mTokens: 3, cacheWrite1hTokens: 0, cacheReadTokens: 4, outputTokens: 2 }],
   });
 });
 

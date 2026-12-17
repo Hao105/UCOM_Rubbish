@@ -14,7 +14,7 @@ public static class TokenUsageRules
         var earliest = taipeiToday.AddDays(-30);
         var latest = taipeiToday.AddDays(1);
         // Compared as SQL Server's default collation compares the primary key: ignoring case and trailing spaces.
-        var seen = new HashSet<(DateOnly, string, string)>();
+        var seen = new HashSet<(DateOnly, string, string, bool)>();
         for (var i = 0; i < request.Rows.Count; i++)
         {
             var row = request.Rows[i];
@@ -22,8 +22,8 @@ public static class TokenUsageRules
             var usageDate = row.UsageDate!.Value;
             if (usageDate < earliest || usageDate > latest)
                 return $"Rows[{i}].UsageDate {usageDate:yyyy-MM-dd} must be between {earliest:yyyy-MM-dd} and {latest:yyyy-MM-dd} (Taipei)";
-            if (!seen.Add((usageDate, row.Project.Trim().ToUpperInvariant(), row.Model.Trim().ToUpperInvariant())))
-                return $"Rows[{i}] is a duplicate: UsageDate, Project and Model must be unique within Rows";
+            if (!seen.Add((usageDate, row.Project.Trim().ToUpperInvariant(), row.Model.Trim().ToUpperInvariant(), row.LongPrompt)))
+                return $"Rows[{i}] is a duplicate: UsageDate, Project, Model and LongPrompt must be unique within Rows";
         }
         return null;
     }

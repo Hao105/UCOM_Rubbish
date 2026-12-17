@@ -48,5 +48,5 @@ export function storedText(dir) {
 
 export const batchOf = (sessionId, inputTokens = 1) => ({
   sessionId,
-  rows: [{ usageDate: '2026-12-18', project: 'my-app', model: 'model-a', inputTokens, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0, outputTokens: 1 }],
+  rows: [{ usageDate: '2026-12-18', project: 'my-app', model: 'model-a', longPrompt: false, inputTokens, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0, outputTokens: 1 }],
 });

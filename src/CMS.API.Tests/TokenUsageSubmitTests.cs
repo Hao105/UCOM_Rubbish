@@ -70,6 +70,25 @@ public class TokenUsageSubmitTests : IDisposable
     }
 
     [Fact]
+    public async Task StandardAndLongPromptRows_ArePricedSeparately_AndSummedIntoOneDailyRow()
+    {
+        using var factory = FactoryWith(new FakeModelPriceRepository(
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 0.1m, cacheWrite5m: 0m, cacheRead: 0m, output: 0.5m),
+            Price(Haiku, new DateOnly(2026, 1, 1), input: 0.5m, cacheWrite5m: 0m, cacheRead: 0m, output: 2.5m, longPrompt: true)));
+        using var client = await SignedInAs(factory, "alice", FakeAuthRepository.AlicePassword);
+
+        var res = await client.PostAsJsonAsync("/api/token-usage", Batch("session-1",
+            Row("2026-06-01", Haiku, input: 1_000_000, output: 200_000),
+            Row("2026-06-01", Haiku, input: 2_000_000, output: 400_000, longPrompt: true)));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        // Standard: 1e6*0.1 + 2e5*0.5 = 0.20 USD. Long prompt: 2e6*0.5 + 4e5*2.5 = 2.00 USD.
+        Assert.Equal([(false, 0.20m), (true, 2.00m)], _usage.Sessions.Select(s => (s.LongPrompt, s.CostUsd)).ToArray());
+        var daily = Assert.Single(_usage.Daily);
+        Assert.Equal((3_000_000L, 600_000L, 2.20m), (daily.TokensIn, daily.TokensOut, daily.CostUsd));
+    }
+
+    [Fact]
     public async Task UserIdInBody_IsIgnored_AndTheJwtUserIsStored()
     {
         using var client = await SignedInAs(_factory, "alice", FakeAuthRepository.AlicePassword);
@@ -384,7 +403,7 @@ public class TokenUsageSubmitTests : IDisposable
     [InlineData("cms")]
     [InlineData("CMS")] // SQL Server's default collation ignores case...
     [InlineData("cms ")] // ...and trailing spaces, so these are the same key.
-    public async Task DuplicateDateProjectAndModelInOneBatch_Returns400_AndStoresNothing(string secondProject) =>
+    public async Task DuplicateDateProjectModelAndLongPromptInOneBatch_Returns400_AndStoresNothing(string secondProject) =>
         await AssertRejected(Batch("session-1",
             Row("2026-06-01", Sonnet, input: 1), Row("2026-06-01", Sonnet, input: 2, project: secondProject)), "Rows[1]", "duplicate");
 
@@ -467,12 +486,12 @@ public class TokenUsageSubmitTests : IDisposable
 
     private static object Batch(string sessionId, params object[] rows) => new { sessionId, rows };
 
-    private static object Row(string date, string model, long input = 0, long cacheWrite5m = 0, long cacheWrite1h = 0, long cacheRead = 0, long output = 0, string project = "cms") =>
-        new { usageDate = date, project, model, inputTokens = input, cacheWrite5mTokens = cacheWrite5m, cacheWrite1hTokens = cacheWrite1h, cacheReadTokens = cacheRead, outputTokens = output };
+    private static object Row(string date, string model, long input = 0, long cacheWrite5m = 0, long cacheWrite1h = 0, long cacheRead = 0, long output = 0, string project = "cms", bool longPrompt = false) =>
+        new { usageDate = date, project, model, longPrompt, inputTokens = input, cacheWrite5mTokens = cacheWrite5m, cacheWrite1hTokens = cacheWrite1h, cacheReadTokens = cacheRead, outputTokens = output };
 
-    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite5m, decimal cacheRead, decimal output, decimal cacheWrite1h = 0m) => new()
+    private static ModelPrice Price(string model, DateOnly effectiveFrom, decimal input, decimal cacheWrite5m, decimal cacheRead, decimal output, decimal cacheWrite1h = 0m, bool longPrompt = false) => new()
     {
-        Model = model, EffectiveFrom = effectiveFrom,
+        Model = model, EffectiveFrom = effectiveFrom, LongPrompt = longPrompt,
         InputUsdPerMTok = input, CacheWrite5mUsdPerMTok = cacheWrite5m, CacheWrite1hUsdPerMTok = cacheWrite1h, CacheReadUsdPerMTok = cacheRead, OutputUsdPerMTok = output,
     };
 }

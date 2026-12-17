@@ -10,12 +10,12 @@ public class ModelPriceRepository(IDbConnectionFactory db) : IModelPriceReposito
     {
         using var conn = db.Create();
         var rows = await conn.QueryAsync<ModelPrice>("""
-            SELECT Model, EffectiveFrom,
+            SELECT Model, EffectiveFrom, LongPrompt,
                    InputUsdPerMTok, CacheWrite5mUsdPerMTok, CacheWrite1hUsdPerMTok,
                    CacheReadUsdPerMTok, OutputUsdPerMTok
             FROM ModelPrice
             WHERE Model = @model
-            ORDER BY EffectiveFrom DESC
+            ORDER BY EffectiveFrom DESC, LongPrompt
             """, new { model });
         return rows.ToList();
     }

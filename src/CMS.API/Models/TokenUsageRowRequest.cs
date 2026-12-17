@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CMS.API.Models;
 
-/// <summary>One usage line of a submitted batch: one model, one Taipei usage date, one project. Lengths match database/usage.sql.</summary>
+/// <summary>One usage line of a submitted batch: one model, one Taipei usage date, one project, and either standard or long-prompt usage. Lengths match database/usage.sql.</summary>
 public class TokenUsageRowRequest
 {
     [Required(ErrorMessage = "UsageDate is required")]
@@ -13,6 +13,9 @@ public class TokenUsageRowRequest
 
     [Required(ErrorMessage = "Model is required"), StringLength(100, ErrorMessage = "Model must be at most {1} characters")]
     public string Model { get; set; } = "";
+
+    /// <summary>The client decides this for each message, from the size of its prompt. False when left out.</summary>
+    public bool LongPrompt { get; set; }
 
     [Range(typeof(long), "0", "9223372036854775807", ErrorMessage = "InputTokens must not be negative")]
     public long InputTokens { get; set; }
