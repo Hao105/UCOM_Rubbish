@@ -22,7 +22,7 @@ const adminMenu: MenuNode[] = [
   },
 ];
 
-/** Menu the API returns for a non-Admin user: only the Course group. */
+/** Menu the API returns for a non-Admin user: the Course and Home groups. */
 const userMenu: MenuNode[] = [
   {
     pkid: 4,
@@ -30,7 +30,20 @@ const userMenu: MenuNode[] = [
     labelZh: '課程管理',
     route: null,
     icon: 'pi pi-book',
-    children: [{ pkid: 5, labelEn: 'Partner', labelZh: '原廠', route: '/partners', icon: 'pi pi-building', children: [] }],
+    children: [
+      { pkid: 5, labelEn: 'Partner', labelZh: '原廠', route: '/partners', icon: 'pi pi-building', children: [] },
+      { pkid: 6, labelEn: 'Course', labelZh: '課程', route: '/courses', icon: 'pi pi-graduation-cap', children: [] },
+    ],
+  },
+  {
+    pkid: 7,
+    labelEn: 'Home',
+    labelZh: '首頁',
+    route: null,
+    icon: 'pi pi-home',
+    children: [
+      { pkid: 8, labelEn: 'FeaturedPromoItem', labelZh: '上稿作業', route: '/featured-promo-items', icon: 'pi pi-megaphone', children: [] },
+    ],
   },
 ];
 
@@ -82,11 +95,14 @@ describe('App', () => {
 
   it('shows only the groups and items the menu API returns for the user', () => {
     const el = create(['User'], userMenu);
-    expect(adminGroup(el)).toBeUndefined();
-    expect(el.querySelector('a[href="/app-roles"]')).toBeNull();
-    const link = el.querySelector('a.nav-item') as HTMLAnchorElement;
-    expect(link.textContent).toContain('原廠 Partner');
-    expect(link.getAttribute('href')).toBe('/partners');
+    const groups = Array.from(el.querySelectorAll('.nav-group')).map((g) => g.textContent?.trim());
+    const links = Array.from(el.querySelectorAll('a.nav-item')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(groups).toEqual(['課程管理 Course', '首頁 Home']);
+    expect(links).toEqual([
+      ['原廠 Partner', '/partners'],
+      ['課程 Course', '/courses'],
+      ['上稿作業 FeaturedPromoItem', '/featured-promo-items'],
+    ]);
   });
 
   it('renders no sidebar items when the menu API returns an empty tree', () => {
