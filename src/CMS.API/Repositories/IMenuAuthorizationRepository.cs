@@ -6,6 +6,10 @@ public enum MenuAuthorizationWrite
 {
     Ok,
     RoleNotFound,
+    /// <summary>An item was deleted or turned into a group after the request was validated.</summary>
+    InvalidItem,
+    /// <summary>The same grant was added by someone else at the same time (unique key).</summary>
+    Conflict,
 }
 
 public interface IMenuAuthorizationRepository
