@@ -3,9 +3,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthProfile, ProfileResponse } from './auth.model';
-import { isExpired, rolesOf } from './token.utils';
+import { isExpired, readTokenClaims, rolesOf } from './token.utils';
 
 export const AUTH_STORAGE_KEY = 'cms.auth.profile';
+/** Claim the API sets on the restricted token (spec/custom/MustChangePassword). */
+export const PASSWORD_CHANGE_CLAIM = 'pwd_change_required';
 
 /** Signed-in profile lives in SESSION storage (not local storage). */
 @Injectable({ providedIn: 'root' })
@@ -15,6 +17,12 @@ export class AuthService {
 
   readonly profile = signal<AuthProfile | null>(readStoredProfile());
   readonly isAuthenticated = computed(() => this.profile() !== null);
+  /** True while the token is the restricted one for a user on the default password: only change-password works. */
+  readonly passwordChangePending = computed(() => {
+    const p = this.profile();
+    // The API writes the claim as the string "true".
+    return p !== null && String(readTokenClaims(p.accessToken)[PASSWORD_CHANGE_CLAIM]) === 'true';
+  });
   /** Roles come from the token's `role` claims; no extra API call. */
   readonly roles = computed(() => {
     const p = this.profile();
@@ -37,13 +45,14 @@ export class AuthService {
     );
   }
 
-  /** Changes the signed-in user's password. Plain passwords go out once; no hash ever comes back. */
-  changePassword(currentPassword: string, newPassword: string, confirmNewPassword: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/change-password`, {
-      currentPassword,
-      newPassword,
-      confirmNewPassword,
-    });
+  /**
+   * Changes the signed-in user's password. Plain passwords go out once; no hash ever comes back.
+   * The reply carries a normal token that replaces the stored one, so a pending user is signed in after this.
+   */
+  changePassword(currentPassword: string, newPassword: string, confirmNewPassword: string): Observable<AuthProfile> {
+    return this.http
+      .post<AuthProfile>(`${this.baseUrl}/change-password`, { currentPassword, newPassword, confirmNewPassword })
+      .pipe(tap((session) => { if (session?.accessToken) this.save(session); }));
   }
 
   /** Admin only: resets another user to the system default password. Only the UserId is sent; nothing comes back. */

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { CHANGE_PASSWORD_PATH } from '../../../core/auth/auth.guard';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
@@ -32,6 +33,10 @@ export class Login {
     this.error.set(null);
     this.auth.login(userId, this.password).subscribe({
       next: () => {
+        if (this.auth.passwordChangePending()) {
+          this.router.navigateByUrl(CHANGE_PASSWORD_PATH);
+          return;
+        }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         // Only in-app paths; never an external URL.
         this.router.navigateByUrl(returnUrl?.startsWith('/') && !returnUrl.startsWith('/login') ? returnUrl : '/');

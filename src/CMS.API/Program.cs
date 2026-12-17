@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using CMS.API.Authorization;
 using CMS.API.Data;
 using CMS.API.Middleware;
 using CMS.API.Repositories;
@@ -74,10 +75,16 @@ builder.Services
     });
 
 // Global authorization: every endpoint needs an authenticated user unless it opts out with [AllowAnonymous].
+// A token with a pending password change (pwd_change_required) is refused everywhere except
+// endpoints marked [AllowPendingPasswordChange]. [Authorize(Roles)] uses DefaultPolicy, so it gets the same rule.
+builder.Services.AddSingleton<IAuthorizationHandler, NoPendingPasswordChangeHandler>();
+var authenticatedAndNotPending = new AuthorizationPolicyBuilder()
+    .RequireAuthenticatedUser()
+    .AddRequirements(new NoPendingPasswordChangeRequirement())
+    .Build();
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build());
+    .SetDefaultPolicy(authenticatedAndNotPending)
+    .SetFallbackPolicy(authenticatedAndNotPending);
 
 builder.Services.AddControllers();
 // Live Metrics / request telemetry. Enabled only when a connection string is configured

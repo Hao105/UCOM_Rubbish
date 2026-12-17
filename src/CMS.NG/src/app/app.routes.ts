@@ -14,6 +14,12 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'app-roles' },
       {
+        // The only page a user with a pending password change can reach (see authGuard).
+        path: 'change-password',
+        loadComponent: () =>
+          import('./features/auth/change-password/change-password').then((m) => m.ChangePassword),
+      },
+      {
         path: 'app-roles',
         loadComponent: () =>
           import('./features/app-roles/app-role-list/app-role-list').then((m) => m.AppRoleList),

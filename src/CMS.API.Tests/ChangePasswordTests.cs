@@ -88,7 +88,7 @@ public class ChangePasswordTests : IDisposable
 
         var res = await Change(Alice, "Newpass#1", "Newpass#1");
 
-        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Equal(PasswordHasher.Hash("Newpass#1"), _auth.PasswordHashOf("alice"));
         Assert.NotNull(_auth.PasswordUpdatedOf("alice"));
         Assert.True(_auth.PasswordUpdatedOf("alice") >= before);
@@ -110,7 +110,7 @@ public class ChangePasswordTests : IDisposable
     public async Task SucceedsAtBoundary_EightCharsWithThreeClasses()
     {
         var res = await Change(Alice, "Abcdefg1", "Abcdefg1");
-        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
 
     [Fact]

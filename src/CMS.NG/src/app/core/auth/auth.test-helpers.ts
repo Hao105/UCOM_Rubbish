@@ -8,6 +8,18 @@ export function makeToken(claims: Record<string, unknown>): string {
   return `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc(claims)}.signature`;
 }
 
+/** Writes the restricted token a user gets after signing in with the default password (no roles). */
+export function signInPendingPasswordChange(): AuthProfile {
+  const exp = Math.floor(Date.now() / 1000) + 15 * 60;
+  const profile: AuthProfile = {
+    userId: 'carol',
+    userName: 'Carol',
+    accessToken: makeToken({ userId: 'carol', pwd_change_required: 'true', exp }),
+  };
+  sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(profile));
+  return profile;
+}
+
 /** Writes a signed-in profile to session storage, with the given roles and expiry (default: +24h). */
 export function signIn(
   roles: string[],
