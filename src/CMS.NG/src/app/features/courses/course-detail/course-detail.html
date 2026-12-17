@@ -69,7 +69,9 @@
                 }
                 <div class="sheet-code">課程代碼：{{ c.courseId }}</div>
               </div>
-              <app-course-qr [pkid]="c.pkid" [courseId]="c.courseId" />
+              @if (isPublic()) {
+                <app-course-qr [pkid]="c.pkid" [courseId]="c.courseId" />
+              }
             </header>
 
             <dl class="sheet-facts">
@@ -99,7 +101,7 @@
             }
 
             <footer class="sheet-foot">
-              <div>列印日期：{{ printDate() }}</div>
+              <div>資料日期：{{ dataDate() }}</div>
               <div>內容與價格以網站公告為準</div>
             </footer>
           </td>

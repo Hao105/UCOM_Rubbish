@@ -147,14 +147,50 @@ describe('CourseDetail', () => {
       expect(text).toContain('教材');
     });
 
-    it('stamps the footer with the print date and refreshes it at beforeprint across midnight', () => {
-      expect(sheet().textContent).toContain('2026-05-15');
+    it('stamps the footer with the date the course was loaded, even when printed on a later day', () => {
+      expect(sheet().textContent).toContain('資料日期：2026-05-15');
 
       jasmine.clock().mockDate(new Date(2026, 4, 16, 0, 30));
       window.dispatchEvent(new Event('beforeprint'));
       fixture.detectChanges();
 
-      expect(sheet().textContent).toContain('2026-05-16');
+      expect(sheet().textContent).toContain('資料日期：2026-05-15');
+      expect(sheet().textContent).not.toContain('2026-05-16');
+    });
+  });
+
+  describe('QR code in the print sheet', () => {
+    const sheetQr = (): Element | null => sheet().querySelector('app-course-qr');
+
+    it('is left out while the status query is pending, and shown once the course is confirmed public', () => {
+      setup();
+      expect(sheetQr()).toBeNull();
+
+      statusResult.next(PUBLISHED);
+      fixture.detectChanges();
+      expect(sheetQr()).not.toBeNull();
+    });
+
+    it('is left out when the course is not published', () => {
+      setup();
+      statusResult.next(UNPUBLISHED);
+      fixture.detectChanges();
+      expect(sheetQr()).toBeNull();
+    });
+
+    it('is left out when today is outside the schedule', () => {
+      jasmine.clock().mockDate(new Date(2026, 6, 1)); // after 2026-06-30
+      setup();
+      statusResult.next(PUBLISHED);
+      fixture.detectChanges();
+      expect(sheetQr()).toBeNull();
+    });
+
+    it('is left out when the status query fails', () => {
+      setup();
+      statusResult.error(new Error('down'));
+      fixture.detectChanges();
+      expect(sheetQr()).toBeNull();
     });
   });
 

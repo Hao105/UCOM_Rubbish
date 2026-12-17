@@ -51,10 +51,13 @@
     color: #000;
     font-size: 11pt;
     line-height: 1.6;
+    overflow-wrap: anywhere;
   }
 
+  /* Fixed layout, with overflow-wrap above: a long URL wraps instead of running off the paper. */
   .print-sheet table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
   }
 

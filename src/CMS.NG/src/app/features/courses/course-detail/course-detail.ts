@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, input, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -59,7 +59,6 @@ export class CourseDetail implements OnInit, OnDestroy {
   private readonly service = inject(CourseService);
   private readonly lookups = inject(LookupService);
   private readonly publishStatuses = inject(PublishStatusService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   /** Route param `:id` (pkid), bound via withComponentInputBinding. */
   readonly id = input.required<string>();
@@ -70,26 +69,26 @@ export class CourseDetail implements OnInit, OnDestroy {
 
   readonly publishStatus = signal<PublishStatus | null>(null);
   readonly publicityState = signal<PublicityState>('checking');
-  /** Date printed in the footer; refreshed on every print, including Ctrl+P. */
-  readonly printDate = signal(todayIso());
+  /** Local date the course was loaded, printed in the footer. Not the print date: the prices are as old as the load. */
+  readonly dataDate = signal('');
   readonly reminder = computed(() =>
     publicityReminder(this.item(), this.publicityState(), this.publishStatus(), todayIso()),
   );
+  /** Confirmed public. The printed QR code links to the public page, which may not exist otherwise. */
+  readonly isPublic = computed(() =>
+    this.item() !== null && this.publicityState() === 'ready' && this.reminder() === null,
+  );
 
   private pageRule: HTMLStyleElement | null = null;
-  private readonly onBeforePrint = () => {
-    this.printDate.set(todayIso());
-    this.cdr.detectChanges(); // eventCoalescing: without this the footer could print the previous date
-  };
 
   ngOnInit(): void {
     this.addPageRule();
-    window.addEventListener('beforeprint', this.onBeforePrint);
 
     const pkid = Number(this.id());
     forkJoin({ course: this.service.get(pkid), jobCategories: this.lookups.jobCategories() }).subscribe({
       next: ({ course, jobCategories }) => {
         this.item.set(course);
+        this.dataDate.set(todayIso());
         this.jobCategoryLabels.set(labelsOf(course.jobCategoryPkids, jobCategories));
         this.loadPublishStatus(course.publishStatusPkid);
       },
@@ -98,7 +97,6 @@ export class CourseDetail implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    window.removeEventListener('beforeprint', this.onBeforePrint);
     this.pageRule?.remove();
     this.pageRule = null;
   }
