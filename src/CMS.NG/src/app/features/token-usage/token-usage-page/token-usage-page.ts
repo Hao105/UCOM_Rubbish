@@ -1,14 +1,26 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
 import { TokenUsageService } from '../../../core/services/token-usage.service';
 import { TokenUsageDailyRow, TokenUsageQuery } from '../../../core/models/token-usage.model';
 import { addDays, parseIso, taipeiToday, toIso } from '../../../core/utils/date.util';
 
 export const FILTERS_KEY = 'token-usage-filters';
 export const MAX_RANGE_DAYS = 31;
+
+/** Column sums for the footer row. */
+export interface DailyTotals {
+  tokensIn: number;
+  cacheWrite5mTokens: number;
+  cacheWrite1hTokens: number;
+  cacheReadTokens: number;
+  tokensOut: number;
+  costUsd: number;
+}
 
 /** Form state. Dates are local Dates; blank text inputs are ''. */
 export interface TokenUsageFilterForm {
@@ -21,15 +33,27 @@ export interface TokenUsageFilterForm {
 
 @Component({
   selector: 'app-token-usage-page',
-  imports: [FormsModule, ButtonModule, DatePickerModule, InputTextModule],
+  imports: [DecimalPipe, FormsModule, ButtonModule, DatePickerModule, InputTextModule, TableModule],
   templateUrl: './token-usage-page.html',
+  styleUrl: './token-usage-page.scss',
 })
-export class TokenUsagePage {
+export class TokenUsagePage implements OnInit {
   private readonly service = inject(TokenUsageService);
 
+  /** Opens with the default (or restored) range already loaded. */
+  ngOnInit(): void {
+    this.search();
+  }
+
+  /** Validation error for the filter form. */
   readonly error = signal<string | null>(null);
+  /** Failure message for the last query. */
+  readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
   readonly rows = signal<TokenUsageDailyRow[]>([]);
+
+  /** Sums of the rows currently displayed (the backend returns exactly the rows shown). */
+  readonly totals = computed(() => sumRows(this.rows()));
 
   form: TokenUsageFilterForm = readSaved() ?? defaultForm();
 
@@ -52,6 +76,7 @@ export class TokenUsagePage {
 
     const query = toQuery(this.form);
     sessionStorage.setItem(FILTERS_KEY, JSON.stringify(query));
+    this.loadError.set(null);
     this.loading.set(true);
     this.service.query(query).subscribe({
       next: (rows) => {
@@ -59,8 +84,9 @@ export class TokenUsagePage {
         this.loading.set(false);
       },
       error: () => {
+        this.rows.set([]);
         this.loading.set(false);
-        this.error.set('無法取得用量資料，請稍後再試');
+        this.loadError.set('無法取得用量資料，請稍後再試');
       },
     });
   }
@@ -71,6 +97,20 @@ export class TokenUsagePage {
     this.error.set(null);
     sessionStorage.removeItem(FILTERS_KEY);
   }
+}
+
+function sumRows(rows: TokenUsageDailyRow[]): DailyTotals {
+  return rows.reduce<DailyTotals>(
+    (t, r) => ({
+      tokensIn: t.tokensIn + r.tokensIn,
+      cacheWrite5mTokens: t.cacheWrite5mTokens + r.cacheWrite5mTokens,
+      cacheWrite1hTokens: t.cacheWrite1hTokens + r.cacheWrite1hTokens,
+      cacheReadTokens: t.cacheReadTokens + r.cacheReadTokens,
+      tokensOut: t.tokensOut + r.tokensOut,
+      costUsd: t.costUsd + r.costUsd,
+    }),
+    { tokensIn: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0, tokensOut: 0, costUsd: 0 },
+  );
 }
 
 function defaultForm(): TokenUsageFilterForm {
