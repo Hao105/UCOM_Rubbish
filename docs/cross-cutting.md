@@ -10,7 +10,7 @@ Applies to every entity, including ones scaffolded with `/crud`.
 
 **Rules**
 - `PrimaryKeyValues` = the entity's `Pkid` as a string. An entity with a composite key and no `Pkid` implements `IRowAuditKey` instead:
-  - `AuditKey()` joins the key columns with `|`, in primary key order, dates as `yyyy-MM-dd`. `TokenUsageSession`: `UserId|SessionId|UsageDate|Project|Model`. `TokenUsage`: `UserId|UsageDate|Project|Model`.
+  - `AuditKey()` joins the key columns with `|`, in primary key order, dates as `yyyy-MM-dd` and bits as `0` or `1`. `TokenUsageSession`: `UserId|SessionId|UsageDate|Project|Model|LongPrompt`. `TokenUsage`: `UserId|UsageDate|Project|Model`. `ModelPrice` (written only by the seed in `database/usage.sql`): `Model|EffectiveFrom|LongPrompt`.
   - The column holds 100 characters. A longer key is stored as its first 83 characters, `#`, and the first 16 hex digits of the SHA-256 of the full key (UTF-8), so keys that differ only in the cut part stay distinct. To find a long key, compute the same value with `RowAuditRules.PrimaryKeyValue`.
 - `UserName` = JWT `userName` claim; `system` when there is no authenticated user.
 - `ActionDesc` for Insert and Delete = the first string property in declaration order (for example `Title`, `Name`, `RoleId`).

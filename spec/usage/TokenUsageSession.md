@@ -7,20 +7,20 @@
 
 | Item | Detail |
 |------|--------|
-| Primary Key | Composite, nonclustered: `UserId`, `SessionId`, `UsageDate`, `Project`, `Model` (no IDENTITY pkid). The same session ID under two users is two independent sessions |
+| Primary Key | Composite, nonclustered: `UserId`, `SessionId`, `UsageDate`, `Project`, `Model`, `LongPrompt` (no IDENTITY pkid). The same session ID under two users is two independent sessions |
 | Foreign Keys | None (`UserId` is a plain value taken from the token; `Model` matches `ModelPrice.Model` by application lookup, not a FK) |
-| Required Fields | `SessionId`, `UserId`, `UsageDate`, `Project`, `Model`, `InputTokens`, `CacheWriteTokens`, `CacheReadTokens`, `OutputTokens`, `CostUsd` |
+| Required Fields | `SessionId`, `UserId`, `UsageDate`, `Project`, `Model`, `LongPrompt`, `InputTokens`, `CacheWrite5mTokens`, `CacheWrite1hTokens`, `CacheReadTokens`, `OutputTokens`, `CostUsd` |
 | N-N Relationships | N/A |
 | Primary-Foreign Links | N/A |
 | Query Filters | Internal only; not exposed. Rollup is queried through `TokenUsage` |
-| Default Sort | `UsageDate`, `UserId`, `Project`, `Model` |
+| Default Sort | `UsageDate`, `UserId`, `Project`, `Model`, `LongPrompt` |
 
 ## Localization
 
 ### Chinese Table Name
 
 - TokenUsageSession: 工作階段用量
-- Description: Token usage contributed by one Claude Code session, per Taipei date, project and model.
+- Description: Token usage contributed by one Claude Code session, per Taipei date, project and model, with long-prompt usage in its own row.
 
 ### Chinese Column Names
 
@@ -29,8 +29,10 @@
 - UsageDate: 用量日期
 - Project: 專案名稱
 - Model: 模型名稱
+- LongPrompt: 是否為長提示
 - InputTokens: 輸入權杖數
-- CacheWriteTokens: 快取寫入權杖數
+- CacheWrite5mTokens: 5 分鐘快取寫入權杖數
+- CacheWrite1hTokens: 1 小時快取寫入權杖數
 - CacheReadTokens: 快取讀取權杖數
 - OutputTokens: 輸出權杖數
 - CostUsd: 費用（美元）
@@ -45,8 +47,10 @@ Required (NOT NULL):
 - UsageDate (date)
 - Project (nvarchar(200))
 - Model (nvarchar(100))
+- LongPrompt (bit)
 - InputTokens (bigint)
-- CacheWriteTokens (bigint)
+- CacheWrite5mTokens (bigint)
+- CacheWrite1hTokens (bigint)
 - CacheReadTokens (bigint)
 - OutputTokens (bigint)
 - CostUsd (decimal(12,6))
@@ -94,7 +98,7 @@ Written through the batch submission endpoint defined in `spec/usage/TokenUsage.
 
 ### SQL — SELECT
 
-- Used internally to recompute the daily rollup: sum the four token counts and cost grouped by `UserId`, `UsageDate`, `Project`, `Model` across all sessions.
+- Used internally to recompute the daily rollup: sum the five token counts and cost grouped by `UserId`, `UsageDate`, `Project`, `Model` across all sessions, standard and long-prompt rows together.
 
 ### SQL — INSERT
 
@@ -106,7 +110,7 @@ Not used. Changes happen by delete and re-insert within a submission.
 
 ### Indexes
 
-- The primary key can reach 1203 bytes, over the 900-byte limit of a clustered key, so it is nonclustered (limit 1700).
+- The primary key can reach 1204 bytes, over the 900-byte limit of a clustered key, so it is nonclustered (limit 1700).
 - The clustered index is (`UserId`, `UsageDate`), which supports the daily sum.
 
 ### Special Column Notes
